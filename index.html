@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#132034">
+<title>SortLab · Conveyor simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232956ed'/%3E%3Cpath d='M5 10l11-6 11 6-11 6zM5 16l11 6 11-6M5 22l11 6 11-6' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./web/style.css">
+<script type="module" src="./web/app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect fill="#2958ed" width="34" height="34" rx="9"/><path d="M6 11l11-6 11 6-11 6z" fill="white"/><path d="M6 17l11 6 11-6M6 23l11 6 11-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>SortLab</strong>
+  <nav aria-label="Workspace">
+    <button data-page="overview" aria-current="page"><i data-icon="grid"></i>Overview</button>
+    <button data-page="ladder"><i data-icon="ladder"></i>Ladder logic</button>
+    <button data-page="io"><i data-icon="cpu"></i>I/O monitor</button>
+    <button data-page="lab"><i data-icon="flask"></i>Test bench</button>
+  </nav>
+  <div class="end"><span class="tag">Simulation only</span><button id="guide" class="light"><i data-icon="book"></i>Guide</button></div>
+</div></header>
+<main class="wrap">
+<noscript>This simulator needs JavaScript. Follow the README to serve it locally.</noscript>
+<div class="heading row">
+  <div><div class="row"><h1 id="title">Box sorting line</h1><span id="status" class="badge">Idle</span></div>
+  <p id="subtitle">Height sorting station · Single carton · 10 ms scan</p></div>
+  <div class="actions">
+    <button id="start" class="start"><i data-icon="play"></i>Start</button>
+    <button id="stop" class="stop" disabled><i data-icon="stop"></i>Stop</button>
+    <button id="reset" title="Acknowledge a cleared fault"><i data-icon="reset"></i>Reset</button>
+    <button id="new" title="New session" aria-label="New session"><i data-icon="refresh"></i></button>
+  </div>
+</div>
+<div id="alert" class="alert row" role="alert" hidden><div><strong id="reason"></strong><p id="advice"></p></div><button id="clear">Clear line &amp; overrides</button></div>
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="overview" class="page">
+  <div class="workspace">
+    <section class="stage">
+      <div class="stage-head row">
+        <div class="row"><span class="led" id="runLed"></span><h2>Line view</h2><span class="vertical"></span><span id="clock">00:00.00</span></div>
+        <div class="row playback">
+          <select aria-label="Playback speed" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+          <button id="pause" title="Pause simulation" aria-label="Pause simulation" disabled><i data-icon="pause"></i></button>
+          <button id="step" title="Advance one scan while paused" aria-label="Advance one scan" disabled><i data-icon="step"></i></button>
+        </div>
+      </div>
+      <div id="diagram"></div>
+      <div class="telemetry">
+        <div><small>PLC state</small><strong id="state">Idle</strong></div>
+        <div><small>Stored class</small><strong id="stored">—</strong></div>
+        <div class="time"><small>Travel timer</small><strong><span id="elapsed">0.00</span> <em id="pt">/ 3.00 s</em></strong><div class="track"><span id="progress"></span></div></div>
+        <div><small>Pusher</small><strong id="stroke">Home</strong></div>
+      </div>
+    </section>
+    <section class="panel controls">
+      <div class="row"><h2>Carton feed</h2><label class="switch"><input type="checkbox" id="auto" checked><span></span>Auto feed</label></div>
+      <div class="choices">
+        <button data-kind="short" aria-pressed="false"><span class="carton"></span><span>Short<small>Lane A</small></span></button>
+        <button data-kind="tall" aria-pressed="true"><span class="carton"></span><span>Tall<small>Lane B</small></span></button>
+      </div>
+      <button class="blue" id="feed"><i data-icon="plus"></i><span>Feed tall carton</span></button>
+      <p id="feedText">Start to alternate tall and short cartons.</p>
+      <hr>
+      <div class="row"><h2>Timing</h2><button class="light link" id="tune"><i data-icon="tune"></i>Adjust</button></div>
+      <dl>
+        <div><dt>Belt speed</dt><dd id="speed">0.50 m/s</dd></div>
+        <div><dt>Travel preset</dt><dd id="preset">3.00 s</dd></div>
+        <div><dt>Stopping distance</dt><dd id="coast">0 mm</dd></div>
+      </dl>
+      <hr>
+      <label for="fault" class="faultlabel"><i data-icon="warn"></i>Fault injection</label>
+      <select id="fault"></select>
+    </section>
+  </div>
+  <div class="stats">
+    <section class="panel"><div class="metric-icon mint"><i data-icon="right"></i></div><div><small>Lane A · Short</small><b id="a">0</b></div></section>
+    <section class="panel"><div class="metric-icon violet"><i data-icon="turn"></i></div><div><small>Lane B · Tall</small><b id="b">0</b></div></section>
+    <section class="panel" title="Correct routes divided by all entries, including unconfirmed cartons"><div class="metric-icon bluegrey"><i data-icon="target"></i></div><div><small>Sorting accuracy</small><b id="accuracy">—</b></div></section>
+    <section class="panel" title="Confirmed exits per minute of simulated run time"><div class="metric-icon amber"><i data-icon="activity"></i></div><div><small>Throughput</small><b><span id="throughput">—</span> <em>boxes/min</em></b></div></section>
+  </div>
+  <section class="panel log">
+    <div class="row"><h2>Event log</h2><div class="row"><select aria-label="Event filter" id="filter"><option value="all">All events</option><option value="state">Transitions</option><option value="signal">Signals</option><option value="fault">Faults &amp; misses</option></select><button class="light link export"><i data-icon="download"></i>Scan CSV</button></div></div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>PLC state</th><th>Event</th></tr></thead><tbody id="events"></tbody></table></div>
+  </section>
+</div>
+<div id="ladder" class="page" hidden>
+  <section class="stage ld-toolbar">
+    <div class="stage-head row">
+      <div class="row ld-scan">
+        <span class="led" id="ldLamp"></span>
+        <h2 id="ldState">Idle</h2>
+        <span class="vertical"></span>
+        <span id="ldClock">00:00.00</span>
+        <span id="ldScan">Scan 0</span>
+      </div>
+      <div class="row playback">
+        <select aria-label="Ladder playback speed" id="ldRate"></select>
+        <button id="ldPause" disabled><i data-icon="pause"></i><span>Pause</span></button>
+        <button id="ldStep" disabled><i data-icon="step"></i>Step 10 ms</button>
+      </div>
+    </div>
+    <div class="ld-filter row">
+      <div class="ld-tools">
+        <select id="ldGroup" aria-label="Filter by ladder section"></select>
+        <label><i data-icon="find"></i><input type="search" id="ldFind" aria-label="Search ladder" placeholder="Find a tag or rung"></label>
+      </div>
+      <div class="ld-count"><span id="ldTotal"></span><button class="light link" id="ldFit" aria-pressed="false" hidden>Fit width</button><button class="light link" id="ldLegend"><i data-icon="book"></i>Symbols</button></div>
+    </div>
+  </section>
+  <div id="ldNetworks"></div>
+</div>
+<div id="io" class="page" hidden>
+  <section class="panel iohead row"><span id="snapshot"></span><div class="row"><button id="freeze">Pause</button><button id="one">Step 10 ms</button><button class="export"><i data-icon="download"></i>Scan CSV</button></div></section>
+  <section class="panel timingplot"><div class="row"><h2>Signal history</h2><small>Last 8 s · High = 1</small></div>
+    <div class="scroll"><svg viewBox="0 0 1020 230" id="history" role="img" aria-label="PLC timing diagram with eight seconds of input and output history"></svg></div>
+  </section>
+  <div class="io-grid"><section class="panel"><h2>Digital inputs</h2><div id="inputs"></div></section><div>
+  <section class="panel"><h2>Digital outputs</h2><div id="outputs"></div></section>
+  <section class="panel"><h2>Controller memory</h2><dl id="memory"></dl></section></div></div>
+  <section class="panel timingplot row ld-link">
+    <div><h2>Trace a signal</h2><p>Follow the current scan through the ladder contacts, timers and coils.</p></div>
+    <button id="toLadder"><i data-icon="ladder"></i>Open ladder logic</button>
+  </section>
+</div>
+<div id="lab" class="page" hidden>
+  <section class="panel lab">
+    <div class="row"><div><h2>Acceptance tests</h2><p id="suite">Run independent simulations without changing the current line.</p></div>
+      <button class="blue" id="runTests"><i data-icon="play"></i>Run all tests</button></div>
+    <div class="scroll"><table><thead><tr><th>Scenario</th><th>Expected</th><th>Observed</th><th>Result</th><th>Trace</th></tr></thead><tbody id="cases"></tbody></table></div>
+    <p>Passing a fault test means the expected response occurred. A silent High sensor deliberately produces a misroute.</p>
+  </section>
+</div>
+<footer class="row"><span>SortLab · Virtual training cell</span><span>Simulation only. Never use this controller for machine safety.</span></footer>
+</main>
+<dialog id="timing">
+  <form id="timingForm">
+    <div class="row"><h2>Adjust timing</h2><button type="button" class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>Target travel is 1.50 m from the Low rising edge. The stop window accepts 1.45 m to just under 1.55 m.</p>
+    <label>Belt speed<select id="setSpeed"><option value=".4">0.40 m/s</option><option value=".5">0.50 m/s</option><option value=".6">0.60 m/s</option></select></label>
+    <label>Stopping distance<select id="setCoast"><option value="0">0 mm</option><option value=".05">50 mm</option><option value=".1">100 mm</option></select></label>
+    <label>Travel preset (seconds)<input type="number" min="0.5" max="6" step="0.01" required id="setPreset"></label>
+    <div class="hint"><strong id="ideal"></strong><p id="predict"></p><button type="button" id="use">Use calculated preset</button></div>
+    <button class="blue">Save settings</button>
+  </form>
+</dialog>
+<dialog id="ldKey">
+  <div class="row"><h2>Read a ladder rung</h2><button class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>The PLC scans from top to bottom. Follow power from left to right. Green shows a conducting path on the displayed scan. The numbers below contacts are their raw values. The value below a coil shows the bit after that rung executes.</p>
+  <dl>
+    <div><dt><code>─│ │─</code></dt><dd>A normally open contact passes a true bit.</dd></div>
+    <div><dt><code>─│/│─</code></dt><dd>A normally closed contact passes a false bit.</dd></div>
+    <div><dt><code>─( )─</code></dt><dd>A coil takes the result of its rung each scan.</dd></div>
+    <div><dt><code>(S) (R)</code></dt><dd>Set and reset coils store or clear a bit when powered. With no power they leave the bit unchanged.</dd></div>
+    <div><dt><code>R_TRIG</code></dt><dd>A rising edge produces a one-scan pulse.</dd></div>
+    <div><dt><code>TON</code></dt><dd>An on-delay timer turns on when elapsed time reaches its preset.</dd></div>
+    <div><dt><code>CTU</code></dt><dd>A counter adds one on each rising count edge.</dd></div>
+  </dl>
+  <p>Contacts in series must all pass. Parallel branches need at least one conducting path. Pause and step to see events that last only one scan. Swipe a wide rung sideways or select Fit width to see both rails.</p>
+</dialog>
+<dialog id="help">
+  <div class="row"><h2>Quick guide</h2><button class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <ol>
+    <li><strong>Start.</strong> Auto feed alternates heights, beginning with the selected carton. Turn it off to feed individual cartons. A faded carton is staged outside the sensors.</li>
+    <li><strong>Follow the beams.</strong> Cyan means detected. Low starts the timer. The PLC remembers High and chooses the route when Low clears. Short cartons go straight. Tall cartons stop for the pusher.</li>
+    <li><strong>Inspect the program.</strong> Open <b>Ladder logic</b> to see the full program. Search for a tag such as Push. Pause and step one 10 ms scan at a time. Check the I/O monitor for signal history.</li>
+    <li><strong>Pause or stop.</strong> Playback speed changes the display clock only. Stop is a PLC command and interrupts an active cycle.</li>
+    <li><strong>Experiment.</strong> While idle, try 0.60 m/s with a 3 s preset. The tall carton overshoots by 300 mm. Correct the timer to 2.50 s and retry.</li>
+    <li><strong>Recover.</strong> Wait for rest, clear the simulated line and overrides, press Reset, then Start. Reset keeps totals. Use New session for a clean trial.</li>
+    <li><strong>Measure.</strong> Accuracy includes all entries, even those in flight or interrupted. Throughput counts confirmed exits per minute of run time. The CSV holds up to five minutes of scan history.</li>
+  </ol>
+  <p>This is a simulated cell. Its stop button does not isolate energy. The separate Factory I/O bridge runs without this dashboard.</p>
+</dialog>
+<dialog id="session"><h2>New session?</h2><p>Discard current cartons, fault settings, counters and trace history. Timing settings are kept.</p>
+<div class="row"><button class="close">Cancel</button><button class="blue" id="confirm">New session</button></div></dialog>
+</body></html>

@@ -1,0 +1,3039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#132034">
+<title>SortLab · Conveyor simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232956ed'/%3E%3Cpath d='M5 10l11-6 11 6-11 6zM5 16l11 6 11-6M5 22l11 6 11-6' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<style>:root{--ink:#16233a;--line:#dce3ec;--muted:#576882;--blue:#2854de;--teal:#077653;--navy:#111e31}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#f3f6fa;font:14px/1.45 Inter,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(25px,2.2vw,34px);line-height:1.2;letter-spacing:-1.2px}
+h2,.faultlabel{font-size:17px;font-weight:650;letter-spacing:-.45px}
+p,dt,small{color:var(--muted)}
+button,input,select{font:inherit;color:inherit;border:1px solid #cfd9e4;background:white;border-radius:8px;min-height:38px;padding:8px 14px;transition:background .14s,box-shadow .14s}
+button,select{cursor:pointer}
+button,.row,.bar,nav,.end,.logo,.actions,.stats section,.switch,.faultlabel{display:flex;align-items:center;gap:9px}
+button{justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px #23345808}
+button:hover:enabled,select:hover:enabled{background:#eff3fa}
+button:active:enabled{box-shadow:inset 0 2px 3px #1927401f}
+:focus-visible{outline:3px solid #5caaff;outline-offset:3px}
+button:disabled,select:disabled{opacity:.52;cursor:default}
+button.light,nav button{background:none;border:0;box-shadow:none;padding:7px}
+button.blue{background:var(--blue);border-color:transparent;color:white}
+button.blue:hover:enabled{background:#1439b7}
+button.link{color:var(--blue);font-size:13px}
+i{display:inline-flex;flex:none}
+i svg{height:18px;width:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1390px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar{height:70px;gap:clamp(28px,6vw,100px)}
+.logo{font-size:23px;letter-spacing:-1.1px;font-weight:750;gap:10px}
+nav{height:100%;gap:26px}
+nav button{height:100%;border-radius:0;border-bottom:3px solid transparent;padding:4px 3px 1px;color:var(--muted)}
+nav button[aria-current]{color:var(--blue);border-color:var(--blue)}
+.end{margin-left:auto;color:#465776;gap:18px}
+.tag{font-size:12px;border-radius:6px;padding:5px 10px;background:#eef2fa;color:#4e6280}
+.heading{margin:28px 0 21px}
+.row{justify-content:space-between}
+.heading>div:first-child .row{justify-content:flex-start;gap:14px}
+.heading p{margin-top:6px;font-size:14px}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:16px;font-size:12px;background:#e5eaf1;color:#556580;font-weight:600}
+.badge:before,.led{content:"";height:7px;width:7px;border-radius:50%;background:currentColor}
+.badge.run,.mint{background:#dcf7ee;color:#017451}
+.badge.fault,.alert{background:#ffefed;color:#b12322}
+button.start{background:#087c5c;color:white;border-color:transparent}
+button.start:hover:enabled{background:#07694e}
+.actions button{min-height:42px;padding:9px 18px}
+.actions .stop{color:#c52e38;border-color:#f0bdc3}
+.actions #new{padding:9px 12px}
+.alert,.notice{padding:14px 18px;border:1px solid #edc2be;border-radius:12px;margin-bottom:14px}
+.alert p{color:#83302f;margin-top:3px}
+.notice{background:#edf3ff;border-color:#ccdbfb;color:#1c4299}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26vw,377px);gap:20px}
+.panel,.stage{border-radius:15px;box-shadow:0 2px 4px #14244305;overflow:hidden}
+.panel{background:white;border:1px solid var(--line);padding:22px}
+.stage{background:var(--navy);color:#f8faff;display:flex;flex-direction:column}
+.stage-head{padding:14px 22px 12px;color:#dce5f4;border-bottom:1px solid #ffffff17}
+.stage-head h2{color:white;font-size:16px}
+.led{background:#8395ab;width:8px;height:8px}
+.led.on{background:#3fe0ae;box-shadow:0 0 10px #36deaf70}
+.vertical{height:18px;border-left:1px solid #39495e;margin:0 6px}
+#clock,.telemetry strong,#memory dd,#snapshot{font:500 14px/1.4 ui-monospace,Consolas,monospace}
+#clock{font-size:13px;font-variant-numeric:tabular-nums;color:#b4c6de}
+.playback{gap:7px}
+.playback button,.playback select{color:white;border-color:#42536b;background:#1f3047;min-height:32px;padding:5px 8px;border-radius:6px;font-size:13px}
+.playback button:hover:enabled,.playback select:hover:enabled{background:#314969}
+.playback i svg{width:16px;height:16px}
+#diagram{flex:1;display:grid;align-items:center;background:radial-gradient(#43536a7a .9px,transparent 1px) center / 18px 18px,radial-gradient(ellipse at center,#223752,#132237 75%)}
+#cell{display:block;width:100%;overflow:hidden;fill:#d6e4f5;font-size:16px;font-weight:550}
+.beam{color:#87a8cf}
+.beam.active{color:#52ffe3;filter:drop-shadow(0 0 3px #20c9b3)}
+.arrows{stroke:#c3d5e9;stroke-width:5;stroke-linecap:round;fill:none;opacity:.68}
+.telemetry{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;padding:18px 4px 20px;border-top:1px solid #ffffff1c}
+.telemetry>div{padding:0 clamp(12px,1.8vw,36px);border-right:1px solid #39475b;min-width:0}
+.telemetry>div:last-child{border:none}
+.telemetry small{font-size:13px;color:#a3b5ce;display:block;margin-bottom:5px}
+.telemetry strong{font-size:17px;white-space:nowrap}
+.telemetry em,.stats em{font:normal 13px Arial,sans-serif;color:#afc1db}
+#state{color:#75e5c8}
+.track{margin-top:7px;height:4px;background:#35465b;border-radius:2px}
+.track span{display:block;height:100%;background:#57d6bd;border-radius:2px}
+.controls{display:flex;flex-direction:column;justify-content:center}
+.switch{font-size:13px;color:#475b78;cursor:pointer;position:relative;gap:7px}
+.switch input{opacity:0;position:absolute;width:1px}
+.switch span{display:block;border-radius:15px;width:32px;background:#b0bace;padding:3px}
+.switch span:before{content:"";display:block;background:white;border-radius:50%;width:13px;height:13px;transition:transform .2s}
+.switch input:checked+span{background:var(--blue)}
+.switch input:checked+span:before{transform:translateX(13px)}
+.switch input:focus-visible+span{outline:3px solid #95caff}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px}
+.choices button{padding:10px 7px;gap:9px;text-align:left;background:#fff;min-height:72px}
+.choices [aria-pressed=true]{background:#eef3ff;border-color:#3865ea;box-shadow:inset 0 0 0 .6px #3865ea;color:#194ad5}
+.choices small{display:block;font-size:12px;font-weight:400}
+.carton{display:flex;width:43px}
+#feed{width:100%;min-height:40px}
+#feedText{font-size:12px;text-align:center;margin-top:9px}
+hr{width:100%;border:none;border-top:1px solid var(--line);margin:17px 0}
+.controls .link{min-height:25px;padding:3px}
+dl>div{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+dd{font-weight:600;font-variant-numeric:tabular-nums}
+.faultlabel{margin-bottom:12px;font-size:15px;gap:7px}
+.faultlabel i{color:#bd7417}
+#fault{width:100%;font-size:14px;padding-left:10px}
+#fault.injected{color:#ad4209;background:#fff7e5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:19px 0}
+.stats section{gap:15px;padding:18px 21px}
+.metric-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;flex:none}
+.metric-icon svg{width:23px;height:23px}
+.violet{background:#eee9ff;color:#7444d1}
+.bluegrey{background:#e4efff;color:#225edb}
+.amber,.badge.paused{background:#fff1d8;color:#ad6406}
+.stats small{font-size:13px;font-weight:500}
+.stats b{display:block;margin-top:2px;font-size:25px;line-height:1.2;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.stats em{color:var(--muted);letter-spacing:0}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th{font-size:12px;color:var(--muted);background:#f6f8fb;font-weight:600}
+td,th{padding:11px 16px}
+td{border-top:1px solid #edf0f6}
+td:first-child{font-variant-numeric:tabular-nums}
+.log td:first-child,.log td:nth-child(2){width:18%;white-space:nowrap}
+tr.fault,.fail{color:#bf2b29}
+tr.success,.pass{color:var(--teal)}
+.log select{font-size:13px;min-height:32px;padding:6px 9px}
+.scroll{margin-top:15px;overflow:auto}
+.log .scroll{max-height:300px}
+.scroll th{position:sticky;top:0}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.io-grid>div section+section{margin-top:18px}
+.bit{display:grid;grid-template-columns:65px minmax(76px,1fr) 2fr 38px;gap:8px;padding:13px 0;border-bottom:1px solid #eef1f6;align-items:center}
+.bit small{font-size:13px}
+.bit output{font:600 14px monospace;text-align:center;background:#f1f3f7;color:#64728a;border-radius:4px;padding:3px}
+.bit .on{background:#dbf6ef;color:#016d56}
+.lab p{margin-top:7px}
+.lab td button{padding:3px 8px;min-height:27px;font-size:12px}
+footer{color:#677790;padding:22px 0 32px;font-size:12px}
+dialog{border:0;border-radius:16px;padding:24px;color:var(--ink);width:min(94vw,460px)}
+dialog::backdrop{background:#0b162d85}
+dialog p{margin:12px 0 18px}
+dialog label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-weight:600}
+dialog select,dialog input{width:138px}
+dialog .blue{width:100%}
+#session .blue{width:auto}
+.hint{background:#eef3ff;padding:16px;border-radius:10px;margin:20px 0}
+.hint p{margin:5px 0 13px}
+ol{padding-left:22px}
+li{margin:11px 0}
+@media(max-width:1100px){
+ .wrap{width:95%}.workspace,.stats{gap:12px}
+ .stats section{padding:14px;gap:10px}.telemetry>div{padding:0 10px}
+ .controls{padding:17px}.bar{gap:28px}nav{gap:17px}
+ .stage-head{padding:13px 15px}.stats em{font-size:11px}
+ .telemetry strong{font-size:15px}
+}
+@media(max-width:920px){
+ .workspace,.io-grid{grid-template-columns:1fr}
+ .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+ .controls>hr{display:none}
+ .controls>div:first-child,.choices,#feed,#feedText{grid-column:1}
+ .controls>div:nth-of-type(3){grid-column:2;grid-row:1}
+ .controls dl{grid-column:2;grid-row:2/4;align-self:start}
+ .faultlabel{grid-column:1;margin:0}
+ .choices,#feedText{margin:0}
+ .stats{grid-template-columns:1fr 1fr}
+ .tag{display:none}
+}
+@media(max-width:720px){
+ .wrap{width:93%}.heading,.iohead,.lab>.row{align-items:stretch;flex-direction:column;gap:15px}
+ .heading{margin:19px 0 15px}.actions button{flex:1;padding:7px;min-height:36px;font-size:13px}
+ .actions #new{flex:0}.bar{height:auto;flex-wrap:wrap;gap:5px;padding-top:12px}
+ .logo{font-size:20px}.logo svg{width:29px}.end{gap:7px}.tag{display:inline;font-size:11px}
+ nav{order:3;width:100%;justify-content:space-between;gap:3px;height:43px}
+ nav button{font-size:13px;gap:5px}nav i svg{width:15px}
+ .heading p{font-size:13px}.stage-head{padding:10px 12px}.stage-head h2{font-size:14px}
+ .stage-head .row{gap:5px}.vertical{margin:0 2px}
+ .telemetry{grid-template-columns:1fr 1fr;gap:12px 0;padding:12px 4px}
+ .telemetry>div{padding:0 12px}.telemetry>div:nth-child(even){border:0}
+ .telemetry small{font-size:12px;margin:0}.telemetry strong{font-size:14px}
+ .stats section{padding:13px}.metric-icon{display:none}
+ .stats b{font-size:21px}.stats small{font-size:12px}
+ footer.row{align-items:start;flex-direction:column}
+ .panel{padding:15px}.log>.row,.iohead>.row{flex-wrap:wrap}.log td,.log th{padding:9px 6px;font-size:12px}
+ .bit{grid-template-columns:47px minmax(77px,1fr) 1.7fr 28px;gap:4px;font-size:13px}
+ .bit small{font-size:12px}
+ .alert{flex-direction:column;align-items:start}
+ #cell{font-size:20px}
+}
+@media(max-width:560px){
+ .controls{display:flex;gap:0}.controls hr{display:block}.choices{margin:12px 0}#feedText{margin-top:8px}
+ .faultlabel{margin-bottom:10px}.stage-head #clock{font-size:11px}.playback button,.playback select{padding:4px 6px}
+}
+@media(max-width:560px){.controls dl{align-self:stretch}}
+.timingplot{margin-top:18px}
+#history{display:block;width:100%;min-width:680px;font:13px monospace;fill:#3b4b66}
+.io-grid section,.lab,.timingplot{min-width:0}
+#ladder{display:block;width:100%}
+.timingplot p{font-size:13px;margin-top:8px}
+
+/* Full LD program monitor. A wide rung can pan without moving the whole page. */
+#ladder.page{min-width:0;font:inherit;text-anchor:start;fill:currentColor}
+.ld-link,.ld-toolbar .stage-head,.ld-filter{flex-wrap:wrap}
+.ld-toolbar{position:sticky;top:0;z-index:2;overflow:hidden;box-shadow:0 3px 12px #132e500c}
+.ld-toolbar .stage-head{padding:15px 20px}
+.ld-toolbar .playback button{gap:6px;min-height:34px;padding:6px 11px}
+#ldClock,#ldScan{font:13px ui-monospace,monospace}
+#ldScan{color:#b2c2dc;background:#2c3d56;padding:4px 9px;border-radius:5px;margin-left:6px}
+.ld-filter{background:white;border:1px solid var(--line);border-top:none;border-radius:0 0 15px 15px;padding:13px 20px;gap:10px;color:var(--ink)}
+.ld-tools,.ld-count{display:flex;align-items:center;gap:14px}
+.ld-tools label{position:relative}
+.ld-tools label i{position:absolute;top:10px;left:11px;color:var(--muted)}
+#ldGroup{font-weight:600;min-width:207px}
+#ldFind{padding-left:37px;width:260px;background:#f7f9fc}
+#ldTotal{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#ldNetworks{margin-top:20px;min-width:0}
+#ldNetworks h2{margin:23px 0 10px 3px}
+.ld-rung{overflow:hidden;border-radius:12px;background:white;margin:10px 0;border:1px solid var(--line);box-shadow:0 2px 5px #24365304}
+.ld-title{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#f9fbfe;border-bottom:1px solid #e9eef6}
+.ld-title code{background:#edf1fb;color:#3d63bf;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:600}
+.ld-title h3{margin:0;font-size:14px;font-weight:600}
+.ld-status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;color:#556883;font-size:12px;font-weight:600;white-space:nowrap}
+.ld-status:before{content:"";border-radius:50%;width:7px;height:7px;background:currentColor}
+.ld-svg{margin:3px 17px 8px;overflow-x:auto}
+.ld-svg svg{display:block;text-anchor:middle}
+#ladder .ld-svg path{stroke:currentColor;stroke-width:2;fill:none}
+#ladder .ld-svg .ld-rail{stroke-width:4}
+.ld-svg path,.ld-svg circle,.ld-fb,.ld-contact,.ld-coil{color:#94a4ba}
+.ld-svg circle{fill:currentColor}
+.ld-svg g path{color:inherit}
+#ladder .ld-hot{color:#007658}
+#ladder .ld-hot .ld-tag,#ladder .ld-stored{fill:#007658;font-weight:700}
+.ld-svg text{fill:#17304f;font:600 13px ui-monospace,monospace}
+.ld-svg .ld-pin,.ld-svg .ld-reading{font-size:12px;fill:#465c7c}
+.ld-svg .ld-bit,.ld-svg .ld-value{font-size:12px;fill:#657890;font-weight:500}
+.ld-fb{stroke:currentColor;stroke-width:1.5;fill:#f5f9ff}
+.ld-fb.ld-hot{fill:#edf9f4}
+#ladder .ld-svg .ld-divider{stroke:#dbe4ef;stroke-width:1}
+#ldKey dl>div{align-items:flex-start;font-size:13px}
+#ldKey dt{min-width:78px}
+#ldKey code{color:#1c4dcc;font-size:14px}
+#ldKey dd{font-weight:450}
+@media(min-width:921px) and (max-width:1160px){.bar{gap:30px}nav{gap:15px}.end{gap:6px}}
+@media(min-width:721px) and (max-width:840px){.bar{gap:16px}nav{gap:10px}nav button{font-size:13px;gap:5px}nav i svg{width:16px}.logo{font-size:20px}}
+@media(max-width:780px){
+ .ld-tools,.ld-filter,.ld-count{width:100%}
+ .ld-filter{padding:10px 14px 2px;gap:0}
+ .ld-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #ldGroup,#ldFind,.ld-tools label{min-width:0;width:100%;font-size:13px}
+ #ldGroup{padding:6px}
+ .ld-count{justify-content:space-between}
+ .ld-toolbar .stage-head{padding:10px 14px}
+}
+@media(max-width:620px){
+ .ld-toolbar .stage-head>div{width:100%;flex-wrap:wrap}
+ .ld-scan #ldScan{margin-left:auto}
+ .ld-scan{justify-content:flex-start}
+ .ld-title{padding:10px;gap:7px}
+ .ld-title h3{font-size:13px}
+ .ld-svg{margin:2px 10px 5px}
+ .ld-tools input{padding-right:2px}
+ #ldGroup,#ldFind{font-size:12px}
+}
+@media(max-width:470px){
+ nav button{flex-direction:column;font-size:12px;padding:6px 1px;gap:3px}
+ nav{height:58px}
+}
+@media(max-width:360px){
+ .ld-filter{padding:8px 8px 0}
+ #ldGroup,#ldFind{font-size:11px}
+ .ld-toolbar .stage-head{padding:10px 8px}
+ .ld-toolbar .playback button{padding:5px 7px;font-size:12px}
+ nav button{font-size:11px}
+}
+.ld-fit .ld-svg svg{max-width:100%;height:auto}
+#ladder.page{scroll-margin-top:320px}
+</style>
+<script type="module">const rungs = [
+  {
+    "id": 1,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of Start",
+    "branches": [
+      [
+        "Start"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "StartRise",
+      "block": "EdgeStart"
+    }
+  },
+  {
+    "id": 2,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of Reset",
+    "branches": [
+      [
+        "Reset"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "ResetRise",
+      "block": "EdgeReset"
+    }
+  },
+  {
+    "id": 3,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of Low",
+    "branches": [
+      [
+        "Low"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "LowRise",
+      "block": "EdgeLow"
+    }
+  },
+  {
+    "id": 4,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of Near",
+    "branches": [
+      [
+        "Near"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "NearRise",
+      "block": "EdgeNear"
+    }
+  },
+  {
+    "id": 5,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of ExitA",
+    "branches": [
+      [
+        "ExitA"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "ExitARise",
+      "block": "EdgeExitA"
+    }
+  },
+  {
+    "id": 6,
+    "group": "Entry and reset",
+    "title": "Detect rising edge of ExitB",
+    "branches": [
+      [
+        "ExitB"
+      ]
+    ],
+    "coil": {
+      "type": "R_TRIG",
+      "name": "ExitBRise",
+      "block": "EdgeExitB"
+    }
+  },
+  {
+    "id": 7,
+    "group": "Entry and reset",
+    "title": "Carton in the active sequence",
+    "branches": [
+      [
+        "STravel"
+      ],
+      [
+        "SPass"
+      ],
+      [
+        "SCheck"
+      ],
+      [
+        "SExtend"
+      ],
+      [
+        "SReturn"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "InCycle"
+    }
+  },
+  {
+    "id": 8,
+    "group": "Entry and reset",
+    "title": "Idle before this scan",
+    "branches": [
+      [
+        "!Alarm",
+        "!SReady",
+        "!InCycle"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "WasIdle"
+    }
+  },
+  {
+    "id": 9,
+    "group": "Entry and reset",
+    "title": "Check all six beams are clear",
+    "branches": [
+      [
+        "!Low",
+        "!High",
+        "!Near",
+        "!Far",
+        "!ExitA",
+        "!ExitB"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "ClearPath"
+    }
+  },
+  {
+    "id": 10,
+    "group": "Entry and reset",
+    "title": "Require a stationary, healthy and empty line",
+    "branches": [
+      [
+        "ClearPath",
+        "StopOK",
+        "DriveOK",
+        "Stopped",
+        "Home",
+        "!Front"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SafeStart"
+    }
+  },
+  {
+    "id": 11,
+    "group": "Entry and reset",
+    "title": "Acknowledge an existing alarm on a new reset",
+    "branches": [
+      [
+        "Alarm",
+        "SafeStart",
+        "ResetRise"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "Ack"
+    }
+  },
+  {
+    "id": 12,
+    "group": "Entry and reset",
+    "title": "Start from idle only",
+    "branches": [
+      [
+        "WasIdle",
+        "StartRise",
+        "SafeStart"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "StartOK"
+    }
+  },
+  {
+    "id": 13,
+    "group": "Entry and reset",
+    "title": "Accept the leading edge at the entry station",
+    "branches": [
+      [
+        "SReady",
+        "LowRise"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "Entry"
+    }
+  },
+  {
+    "id": 14,
+    "group": "Measure and track",
+    "title": "Hold travel through the measurement window",
+    "branches": [
+      [
+        "Entry"
+      ],
+      [
+        "STravel"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "Timing"
+    }
+  },
+  {
+    "id": 15,
+    "group": "Measure and track",
+    "title": "Time travel from the leading edge",
+    "branches": [
+      [
+        "Timing"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "TimeUp",
+      "block": "TravelTimer",
+      "preset": "TravelPreset"
+    }
+  },
+  {
+    "id": 16,
+    "group": "Measure and track",
+    "title": "Limit the Low measurement window",
+    "branches": [
+      [
+        "Timing",
+        "Low"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "LowLate",
+      "block": "MeasureTimer",
+      "preset": "T#1200ms"
+    }
+  },
+  {
+    "id": 17,
+    "group": "Measure and track",
+    "title": "Check for High without Low",
+    "branches": [
+      [
+        "High",
+        "!Low"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "Orphan",
+      "block": "OrphanTimer",
+      "preset": "T#200ms"
+    }
+  },
+  {
+    "id": 18,
+    "group": "Measure and track",
+    "title": "Remember an upper beam inside the Low window",
+    "branches": [
+      [
+        "Timing",
+        "Low",
+        "High",
+        "StopOK",
+        "DriveOK",
+        "!Alarm"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Tall"
+    }
+  },
+  {
+    "id": 19,
+    "group": "Measure and track",
+    "title": "Store a fresh arrival at the station",
+    "branches": [
+      [
+        "STravel",
+        "NearRise"
+      ],
+      [
+        "SCheck",
+        "NearRise"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "SeenNear"
+    }
+  },
+  {
+    "id": 20,
+    "group": "Measure and track",
+    "title": "Remember a straight exit during Pass",
+    "branches": [
+      [
+        "SPass",
+        "ExitARise"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "SeenA"
+    }
+  },
+  {
+    "id": 21,
+    "group": "Measure and track",
+    "title": "Remember a side exit during the stroke or return",
+    "branches": [
+      [
+        "SExtend",
+        "!Home",
+        "ExitBRise"
+      ],
+      [
+        "SReturn",
+        "ExitBRise"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "SeenB"
+    }
+  },
+  {
+    "id": 22,
+    "group": "Measure and track",
+    "title": "Validate the leading edge inside the stop window",
+    "branches": [
+      [
+        "SeenNear",
+        "Near",
+        "!Far"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "Aligned"
+    }
+  },
+  {
+    "id": 23,
+    "group": "Measure and track",
+    "title": "Classify a short carton when Low clears",
+    "branches": [
+      [
+        "STravel",
+        "!Low",
+        "!Tall"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "GoPass"
+    }
+  },
+  {
+    "id": 24,
+    "group": "Measure and track",
+    "title": "Request a stop after timed tall travel",
+    "branches": [
+      [
+        "STravel",
+        "!Low",
+        "Tall",
+        "TimeUp"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "GoCheck"
+    }
+  },
+  {
+    "id": 25,
+    "group": "Measure and track",
+    "title": "Authorize extension from a checked standstill",
+    "branches": [
+      [
+        "SCheck",
+        "Stopped",
+        "Aligned",
+        "Home",
+        "!ExitB"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "GoExtend"
+    }
+  },
+  {
+    "id": 26,
+    "group": "Measure and track",
+    "title": "End the stroke at the front limit",
+    "branches": [
+      [
+        "SExtend",
+        "Front"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "GoReturn"
+    }
+  },
+  {
+    "id": 27,
+    "group": "Measure and track",
+    "title": "Validate a complete straight exit",
+    "branches": [
+      [
+        "SPass",
+        "SeenA",
+        "!ExitA"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "DoneA"
+    }
+  },
+  {
+    "id": 28,
+    "group": "Measure and track",
+    "title": "Require Home and a confirmed clear side exit",
+    "branches": [
+      [
+        "SReturn",
+        "Home",
+        "SeenB",
+        "!ExitB",
+        "!Near",
+        "!Far"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "DoneB"
+    }
+  },
+  {
+    "id": 29,
+    "group": "Watchdogs",
+    "title": "Straight exit must complete",
+    "branches": [
+      [
+        "GoPass"
+      ],
+      [
+        "SPass"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "PassLate",
+      "block": "PassTimer",
+      "preset": "T#6500ms"
+    }
+  },
+  {
+    "id": 30,
+    "group": "Watchdogs",
+    "title": "Drive must reach standstill",
+    "branches": [
+      [
+        "GoCheck"
+      ],
+      [
+        "SCheck"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "StopLate",
+      "block": "StopTimer",
+      "preset": "T#1000ms"
+    }
+  },
+  {
+    "id": 31,
+    "group": "Watchdogs",
+    "title": "Forward stroke must reach Front",
+    "branches": [
+      [
+        "GoExtend"
+      ],
+      [
+        "SExtend"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "FrontLate",
+      "block": "FrontTimer",
+      "preset": "T#1500ms"
+    }
+  },
+  {
+    "id": 32,
+    "group": "Watchdogs",
+    "title": "Return must reach Home",
+    "branches": [
+      [
+        "GoReturn"
+      ],
+      [
+        "SReturn"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "HomeLate",
+      "block": "HomeTimer",
+      "preset": "T#1500ms"
+    }
+  },
+  {
+    "id": 33,
+    "group": "Watchdogs",
+    "title": "Side exit must be confirmed and clear",
+    "branches": [
+      [
+        "GoReturn"
+      ],
+      [
+        "SReturn"
+      ]
+    ],
+    "coil": {
+      "type": "TON",
+      "name": "SideLate",
+      "block": "SideTimer",
+      "preset": "T#2000ms"
+    }
+  },
+  {
+    "id": 34,
+    "group": "First fault",
+    "title": "F01 · Stop during an active cycle",
+    "branches": [
+      [
+        "F01",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "!StopOK",
+        "InCycle"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F01"
+    }
+  },
+  {
+    "id": 35,
+    "group": "First fault",
+    "title": "Latch F01 and inhibit lower priorities",
+    "branches": [
+      [
+        "F01"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 36,
+    "group": "First fault",
+    "title": "F02 · Drive unavailable",
+    "branches": [
+      [
+        "F02",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "!DriveOK"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F02"
+    }
+  },
+  {
+    "id": 37,
+    "group": "First fault",
+    "title": "Latch F02 and inhibit lower priorities",
+    "branches": [
+      [
+        "F02"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 38,
+    "group": "First fault",
+    "title": "F03 · Contradictory limits",
+    "branches": [
+      [
+        "F03",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "Home",
+        "Front"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F03"
+    }
+  },
+  {
+    "id": 39,
+    "group": "First fault",
+    "title": "Latch F03 and inhibit lower priorities",
+    "branches": [
+      [
+        "F03"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 40,
+    "group": "First fault",
+    "title": "F04 · High without Low",
+    "branches": [
+      [
+        "F04",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "Orphan"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F04"
+    }
+  },
+  {
+    "id": 41,
+    "group": "First fault",
+    "title": "Latch F04 and inhibit lower priorities",
+    "branches": [
+      [
+        "F04"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 42,
+    "group": "First fault",
+    "title": "F05 · Unexpected carton",
+    "branches": [
+      [
+        "F05",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "InCycle",
+        "LowRise"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "Low",
+        "!LowRise"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F05"
+    }
+  },
+  {
+    "id": 43,
+    "group": "First fault",
+    "title": "Latch F05 and inhibit lower priorities",
+    "branches": [
+      [
+        "F05"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 44,
+    "group": "First fault",
+    "title": "F06 · Missing retracted limit",
+    "branches": [
+      [
+        "F06",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "!Home"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "STravel",
+        "!Home"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SPass",
+        "!Home"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SCheck",
+        "!Home"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F06"
+    }
+  },
+  {
+    "id": 45,
+    "group": "First fault",
+    "title": "Latch F06 and inhibit lower priorities",
+    "branches": [
+      [
+        "F06"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 46,
+    "group": "First fault",
+    "title": "F17 · Unscheduled exit signal",
+    "branches": [
+      [
+        "F17",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "STravel",
+        "ExitB"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SPass",
+        "ExitB"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "InCycle",
+        "!SPass",
+        "ExitA"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F17"
+    }
+  },
+  {
+    "id": 47,
+    "group": "First fault",
+    "title": "Latch F17 and inhibit lower priorities",
+    "branches": [
+      [
+        "F17"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 48,
+    "group": "First fault",
+    "title": "F07 · Line occupied in Ready",
+    "branches": [
+      [
+        "F07",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "Near"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "Far"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "ExitA"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReady",
+        "ExitB"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F07"
+    }
+  },
+  {
+    "id": 49,
+    "group": "First fault",
+    "title": "Latch F07 and inhibit lower priorities",
+    "branches": [
+      [
+        "F07"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 50,
+    "group": "First fault",
+    "title": "F08 · Low failed to clear",
+    "branches": [
+      [
+        "F08",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "STravel",
+        "Low",
+        "LowLate"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "STravel",
+        "Low",
+        "TimeUp"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F08"
+    }
+  },
+  {
+    "id": 51,
+    "group": "First fault",
+    "title": "Latch F08 and inhibit lower priorities",
+    "branches": [
+      [
+        "F08"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 52,
+    "group": "First fault",
+    "title": "F09 · Straight exit timeout",
+    "branches": [
+      [
+        "F09",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SPass",
+        "PassLate",
+        "!DoneA"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F09"
+    }
+  },
+  {
+    "id": 53,
+    "group": "First fault",
+    "title": "Latch F09 and inhibit lower priorities",
+    "branches": [
+      [
+        "F09"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 54,
+    "group": "First fault",
+    "title": "F10 · Outside stop window",
+    "branches": [
+      [
+        "F10",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SCheck",
+        "Stopped",
+        "!Aligned"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F10"
+    }
+  },
+  {
+    "id": 55,
+    "group": "First fault",
+    "title": "Latch F10 and inhibit lower priorities",
+    "branches": [
+      [
+        "F10"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 56,
+    "group": "First fault",
+    "title": "F11 · Side beam already occupied",
+    "branches": [
+      [
+        "F11",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SCheck",
+        "Stopped",
+        "ExitB"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SExtend",
+        "Home",
+        "ExitB"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F11"
+    }
+  },
+  {
+    "id": 57,
+    "group": "First fault",
+    "title": "Latch F11 and inhibit lower priorities",
+    "branches": [
+      [
+        "F11"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 58,
+    "group": "First fault",
+    "title": "F12 · Standstill timeout",
+    "branches": [
+      [
+        "F12",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SCheck",
+        "!Stopped",
+        "StopLate"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F12"
+    }
+  },
+  {
+    "id": 59,
+    "group": "First fault",
+    "title": "Latch F12 and inhibit lower priorities",
+    "branches": [
+      [
+        "F12"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 60,
+    "group": "First fault",
+    "title": "F13 · Belt motion during pusher cycle",
+    "branches": [
+      [
+        "F13",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SExtend",
+        "!Stopped"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReturn",
+        "!Stopped"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F13"
+    }
+  },
+  {
+    "id": 61,
+    "group": "First fault",
+    "title": "Latch F13 and inhibit lower priorities",
+    "branches": [
+      [
+        "F13"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 62,
+    "group": "First fault",
+    "title": "F14 · Extension timeout",
+    "branches": [
+      [
+        "F14",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SExtend",
+        "!Front",
+        "FrontLate"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F14"
+    }
+  },
+  {
+    "id": 63,
+    "group": "First fault",
+    "title": "Latch F14 and inhibit lower priorities",
+    "branches": [
+      [
+        "F14"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 64,
+    "group": "First fault",
+    "title": "F15 · Return timeout",
+    "branches": [
+      [
+        "F15",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReturn",
+        "!Home",
+        "HomeLate"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F15"
+    }
+  },
+  {
+    "id": 65,
+    "group": "First fault",
+    "title": "Latch F15 and inhibit lower priorities",
+    "branches": [
+      [
+        "F15"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 66,
+    "group": "First fault",
+    "title": "F16 · Side exit not confirmed or not clear",
+    "branches": [
+      [
+        "F16",
+        "!Ack"
+      ],
+      [
+        "!Alarm",
+        "StopOK",
+        "SReturn",
+        "!DoneB",
+        "SideLate"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "F16"
+    }
+  },
+  {
+    "id": 67,
+    "group": "First fault",
+    "title": "Latch F16 and inhibit lower priorities",
+    "branches": [
+      [
+        "F16"
+      ]
+    ],
+    "coil": {
+      "type": "set",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 68,
+    "group": "First fault",
+    "title": "Clear alarm only after all fault coils have reset",
+    "branches": [
+      [
+        "Ack"
+      ]
+    ],
+    "coil": {
+      "type": "reset",
+      "name": "Alarm"
+    }
+  },
+  {
+    "id": 69,
+    "group": "Routing and counts",
+    "title": "Healthy operation after fault priority",
+    "branches": [
+      [
+        "StopOK",
+        "DriveOK",
+        "!Alarm"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "RunOK"
+    }
+  },
+  {
+    "id": 70,
+    "group": "Routing and counts",
+    "title": "Count one completed straight exit",
+    "branches": [
+      [
+        "DoneA",
+        "RunOK"
+      ]
+    ],
+    "coil": {
+      "type": "CTU",
+      "name": "LimitA",
+      "block": "LaneA",
+      "preset": "32767"
+    }
+  },
+  {
+    "id": 71,
+    "group": "Routing and counts",
+    "title": "Count one completed side exit",
+    "branches": [
+      [
+        "DoneB",
+        "RunOK"
+      ]
+    ],
+    "coil": {
+      "type": "CTU",
+      "name": "LimitB",
+      "block": "LaneB",
+      "preset": "32767"
+    }
+  },
+  {
+    "id": 72,
+    "group": "Routing and counts",
+    "title": "Rearm only after a completed route or fresh Start",
+    "branches": [
+      [
+        "StartOK"
+      ],
+      [
+        "DoneA"
+      ],
+      [
+        "DoneB"
+      ],
+      [
+        "SReady",
+        "!Entry"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextReady"
+    }
+  },
+  {
+    "id": 73,
+    "group": "Routing and counts",
+    "title": "Hold the carton record until routing",
+    "branches": [
+      [
+        "Entry"
+      ],
+      [
+        "STravel",
+        "!GoPass",
+        "!GoCheck"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextTravel"
+    }
+  },
+  {
+    "id": 74,
+    "group": "Routing and counts",
+    "title": "Hold straight routing through exit clearance",
+    "branches": [
+      [
+        "GoPass"
+      ],
+      [
+        "SPass",
+        "!DoneA"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextPass"
+    }
+  },
+  {
+    "id": 75,
+    "group": "Routing and counts",
+    "title": "Hold the stop request through alignment",
+    "branches": [
+      [
+        "GoCheck"
+      ],
+      [
+        "SCheck",
+        "!GoExtend"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextCheck"
+    }
+  },
+  {
+    "id": 76,
+    "group": "Routing and counts",
+    "title": "Hold the full stroke after leaving Home",
+    "branches": [
+      [
+        "GoExtend"
+      ],
+      [
+        "SExtend",
+        "!GoReturn"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextExtend"
+    }
+  },
+  {
+    "id": 77,
+    "group": "Routing and counts",
+    "title": "Keep admission closed on return",
+    "branches": [
+      [
+        "GoReturn"
+      ],
+      [
+        "SReturn",
+        "!DoneB"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "NextReturn"
+    }
+  },
+  {
+    "id": 78,
+    "group": "States and outputs",
+    "title": "Update Ready step",
+    "branches": [
+      [
+        "RunOK",
+        "NextReady"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SReady"
+    }
+  },
+  {
+    "id": 79,
+    "group": "States and outputs",
+    "title": "Update Travel step",
+    "branches": [
+      [
+        "RunOK",
+        "NextTravel"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "STravel"
+    }
+  },
+  {
+    "id": 80,
+    "group": "States and outputs",
+    "title": "Update Pass step",
+    "branches": [
+      [
+        "RunOK",
+        "NextPass"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SPass"
+    }
+  },
+  {
+    "id": 81,
+    "group": "States and outputs",
+    "title": "Update Check step",
+    "branches": [
+      [
+        "RunOK",
+        "NextCheck"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SCheck"
+    }
+  },
+  {
+    "id": 82,
+    "group": "States and outputs",
+    "title": "Update Extend step",
+    "branches": [
+      [
+        "RunOK",
+        "NextExtend"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SExtend"
+    }
+  },
+  {
+    "id": 83,
+    "group": "States and outputs",
+    "title": "Update Return step",
+    "branches": [
+      [
+        "RunOK",
+        "NextReturn"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "SReturn"
+    }
+  },
+  {
+    "id": 84,
+    "group": "States and outputs",
+    "title": "Clear Tall for the next carton",
+    "branches": [
+      [
+        "SReady"
+      ],
+      [
+        "Ack"
+      ]
+    ],
+    "coil": {
+      "type": "reset",
+      "name": "Tall"
+    }
+  },
+  {
+    "id": 85,
+    "group": "States and outputs",
+    "title": "Clear SeenNear for the next carton",
+    "branches": [
+      [
+        "SReady"
+      ],
+      [
+        "Ack"
+      ]
+    ],
+    "coil": {
+      "type": "reset",
+      "name": "SeenNear"
+    }
+  },
+  {
+    "id": 86,
+    "group": "States and outputs",
+    "title": "Clear SeenA for the next carton",
+    "branches": [
+      [
+        "SReady"
+      ],
+      [
+        "Ack"
+      ]
+    ],
+    "coil": {
+      "type": "reset",
+      "name": "SeenA"
+    }
+  },
+  {
+    "id": 87,
+    "group": "States and outputs",
+    "title": "Clear SeenB for the next carton",
+    "branches": [
+      [
+        "SReady"
+      ],
+      [
+        "Ack"
+      ]
+    ],
+    "coil": {
+      "type": "reset",
+      "name": "SeenB"
+    }
+  },
+  {
+    "id": 88,
+    "group": "States and outputs",
+    "title": "Run the belt for entry, travel or straight pass",
+    "branches": [
+      [
+        "SReady"
+      ],
+      [
+        "STravel"
+      ],
+      [
+        "SPass"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "BeltRun"
+    }
+  },
+  {
+    "id": 89,
+    "group": "States and outputs",
+    "title": "Command the monostable pusher only in Extend",
+    "branches": [
+      [
+        "SExtend"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "Push"
+    }
+  },
+  {
+    "id": 90,
+    "group": "States and outputs",
+    "title": "Permit one carton in Ready",
+    "branches": [
+      [
+        "SReady"
+      ]
+    ],
+    "coil": {
+      "type": "normal",
+      "name": "FeedPermit"
+    }
+  }
+];
+
+
+// PLC image model. All times are integer milliseconds; one call = one scan.
+const SCAN = 10;
+const INPUTS = 'Start StopOK Reset Low High Near Far Home Front ExitA ExitB Stopped DriveOK'.split(' ');
+const OUTPUTS = ['BeltRun', 'Push', 'Alarm', 'FeedPermit'];
+const STATES = ['Idle','Ready','Travel','Pass','Check','Extend','Return','Fault'];
+const FAULTS = [
+  'No fault', 'Stop during cycle', 'Drive unavailable', 'Conflicting pusher limits',
+  'High without Low', 'Unexpected second carton', 'Pusher not home', 'Line occupied before entry',
+  'Measurement timeout', 'Straight exit unconfirmed', 'Outside stop window', 'Side lane occupied',
+  'Standstill timeout', 'Motion during push cycle', 'Front limit timeout',
+  'Return timeout', 'Side exit unconfirmed or blocked', 'Unexpected lane signal'
+];
+
+function emptyInputs() {
+  return Object.fromEntries(INPUTS.map(key => [key, ['StopOK','Home','Stopped','DriveOK'].includes(key)]));
+}
+
+function clearForStart(i) {
+  return i.StopOK && i.DriveOK && i.Home && i.Stopped &&
+    !(i.Low || i.High || i.Near || i.Far || i.Front || i.ExitA || i.ExitB);
+}
+
+// Decode the PLCopen wire paths once. Tag memory is updated immediately in
+// network order, so later contacts see the value written by earlier coils.
+const program = rungs.map(({branches,coil})=>({
+  paths:branches.map(path=>path.map(tag=>({nc:tag[0]==='!',key:tag.replace(/^!/, '')}))),
+  coil, limit:parseInt(coil.preset?.replace(/^T#/, '')??'0',10)
+}));
+
+// A small interpreter of the LD subset accepted by tools/extract_ld.py.
+// No carton classification, interlocks or route transitions are defined here.
+class LadderScan {
+  tags=Object.create(null);
+  blocks=Object.create(null);
+  trace=[];
+  constructor() {
+    for(const {coil} of program){
+      this.tags[coil.name]=false;
+      if(coil.block) this.blocks[coil.block]={prev:false, et:0, cv:0};
+    }
+  }
+  execute(inputs, preset) {
+    const tags=this.tags;
+    for(const key of INPUTS) tags[key]=inputs[key];
+    for(const [n,{paths,coil,limit}] of program.entries()) {
+      const data=this.trace[n]??={inputs:paths.map(path=>Array(path.length))};
+      let power=false;
+      for(let index=0;index<paths.length;index++){
+        const branch=paths[index];
+        let closed=true;
+        for(let k=0;k<branch.length;k++) {
+          const {nc,key}=branch[k];
+          const bit=data.inputs[index][k]=tags[key];
+          if(bit===nc) closed=false;
+        }
+        power ||= closed;
+      }
+      const fb=this.blocks[coil.block];
+      let q=tags[coil.name];
+      switch(coil.type) {
+        case 'normal': q=power; break;
+        case 'set': if(power) q=true; break;
+        case 'reset': if(power) q=false; break;
+        case 'R_TRIG': q=power && !fb.prev; break;
+        case 'TON':
+          data.pt=coil.preset==='TravelPreset'?preset:limit;
+          data.et=fb.et=power && fb.prev ? Math.min(data.pt,fb.et+SCAN) : 0;
+          q=power && fb.et>=data.pt;
+          break;
+        case 'CTU':
+          if(power && !fb.prev && fb.cv<limit) fb.cv++;
+          data.cv=fb.cv;
+          q=fb.cv>=limit;
+          break;
+        default: throw Error('Unknown LD component '+coil.type);
+      }
+      if(fb) fb.prev=power;
+      data.power=power;
+      data.output=tags[coil.name]=q;
+    }
+  }
+}
+
+// Numeric readbacks for the monitor, bridge and trace files. All four physical
+// output images are read directly from their coils in the LD program.
+const stateBits=['','SReady','STravel','SPass','SCheck','SExtend','SReturn','Alarm'];
+const faultBits=FAULTS.map((_,n)=>'F'+String(n).padStart(2,'0'));
+class Controller extends LadderScan {
+  image = {State:0, Fault:0, Tall:false, ElapsedMs:0, CountA:0, CountB:0,
+           BeltRun:false, Push:false, Alarm:false, FeedPermit:false};
+  get seenA(){return this.tags.SeenA}
+  get seenB(){return this.tags.SeenB}
+  get seenNear(){return this.tags.SeenNear}
+
+  scan(i, presetMs = 3000) {
+    if (INPUTS.some(k => typeof i[k] !== 'boolean') || !Number.isInteger(presetMs) ||
+        presetMs < 500 || presetMs > 6000) throw new TypeError('Invalid PLC input image or preset');
+    this.execute(i,presetMs);
+    const t=this.tags, fb=this.blocks;
+    this.image={
+      State:Math.max(0,stateBits.findIndex(k=>t[k])),
+      Fault:Math.max(0,faultBits.findIndex(k=>t[k])),
+      BeltRun:t.BeltRun,Push:t.Push,Alarm:t.Alarm,FeedPermit:t.FeedPermit,
+      Tall:t.Tall,ElapsedMs:fb.TravelTimer.et,CountA:fb.LaneA.cv,CountB:fb.LaneB.cv
+    };
+    return this.image;
+  }
+}
+
+
+
+const LENGTH = 0.30, CENTRE = 1.35, TARGET = CENTRE + LENGTH / 2;
+const recommended = (speed, overrun) =>
+  Math.round((TARGET - overrun) / speed * 1000 / SCAN) * SCAN;
+
+const INJECTIONS = {
+  none:'No fault', low:'Low held on', far:'Far active at stop', front:'Front stuck off',
+  home:'Home missing on return', exitB:'Exit B stuck off', exitA:'Exit A stuck off',
+  highOff:'High stuck off', high:'High stuck on', drive:'Drive fault',
+  stopped:'No standstill signal', extra:'Unexpected second entry', blocked:'Side lane blocked'
+};
+const TRACE_KEYS = ['ms',...INPUTS, 'PresetMs','State','Fault', ...OUTPUTS,
+  'Tall','ElapsedMs','CountA','CountB','frontMm','pusherMm','kind'];
+
+function asCSV(rows) {
+  const value = x => typeof x === 'boolean' ? Number(x) : x;
+  return [TRACE_KEYS.join(','), ...rows.map(row=> TRACE_KEYS.map(k=>value(row[k])).join(','))].join('\n')+'\n';
+}
+
+// A fixed-step virtual plant. No true carton height is passed to the controller.
+class Plant {
+  plc = new Controller();
+  inputs = emptyInputs();
+  out = this.plc.image;
+  ms = 0;
+  runMs = 0;
+  stroke = 0;
+  velocity = 0;
+  beltMm = 0;
+  box = null;
+  tested = 0;
+  correct = 0;
+  stopError = null;
+  firstFault = null;
+  events = [];
+  samples = [];
+  inject = 'none';
+  constructor({speed=0.5, preset=3000, overrun=0, lag=80}={}) {
+    this.speed = speed;
+    this.preset = preset;
+    this.overrun = overrun;
+    this.lag = lag;
+  }
+  log(message, level='normal') {
+    this.events.unshift({ms:this.ms, state:STATES[this.out.State], message, level});
+    if (this.events.length > 300) this.events.pop();
+  }
+  admit(kind) {
+    if (!this.out.FeedPermit || this.box || !['short','tall'].includes(kind)) return false;
+    this.box = {kind, x:-0.18, y:0, entry:null};
+    this.stopError = null;
+    this.log('Released '+kind+' carton');
+    return true;
+  }
+  // Explicit simulated line clearance, never an automatic consequence of Reset.
+  recover() {
+    if (![0,7].includes(this.out.State) || this.stroke || this.velocity) return false;
+    this.inject='none';
+    this.box=null;
+    this.log('Line cleared and overrides released');
+    return true;
+  }
+  move() {
+    const dt = SCAN / 1000;
+    const before = this.velocity;
+    if (this.out.BeltRun) this.velocity = this.speed;
+    else if (this.overrun > 0) {
+      const a = this.speed ** 2 / (2 * this.overrun);
+      this.velocity = Math.max(0, before - dt*a);
+      if (this.velocity < 1e-9) this.velocity=0;
+    } else this.velocity = 0;
+    const dx = !this.out.BeltRun && this.overrun ? dt * (before + this.velocity)/2 : dt*this.velocity;
+    this.beltMm += dx*1000;
+    // 900 mm monostable stroke, 1 m/s. A side takeaway continues after handoff.
+    this.stroke = Math.max(0, Math.min(900, this.stroke + (this.out.Push ? SCAN : -SCAN)));
+    const b = this.box;
+    if (b) {
+      if (!b.y) b.x += dx;
+      if (b.y >= 0.65) b.y = Math.min(1.4,b.y + dt);
+      else if (this.stroke && Math.abs(b.x-TARGET)<0.06) b.y = Math.max(b.y,this.stroke/1000);
+      if (b.entry === null && b.x >= -1e-9) {
+        b.entry=this.ms;
+        this.tested++;
+      }
+    }
+  }
+  sense(command) {
+    const i = emptyInputs();
+    const b = this.box;
+    const beam = x => !!b && b.y < 0.16 && b.x+1e-9 >= x && b.x+1e-9 < x+LENGTH;
+    i.Start = command === 'start';
+    i.StopOK = command !== 'stop';
+    i.Reset = command === 'reset';
+    i.Stopped = !this.velocity;
+    i.Home = this.stroke === 0;
+    i.Front = this.stroke === 900;
+    i.Low = beam(0);
+    i.High = i.Low && b.kind==='tall' && this.ms-b.entry >= this.lag;
+    i.Near = beam(1.45);
+    i.Far = beam(1.55);
+    i.ExitA = beam(2.05);
+    i.ExitB = !!b && b.y >= 0.48 && b.y < 0.78;
+    switch (this.inject) {
+      case 'low': if (b?.entry != null) i.Low=true; break;
+      case 'far': if (this.out.State===4) i.Far=true; break;
+      case 'front': i.Front=false; break;
+      case 'home': if (this.out.State===6) i.Home=false; break;
+      case 'exitB': i.ExitB=false; break;
+      case 'exitA': i.ExitA=false; break;
+      case 'highOff': i.High=false; break;
+      case 'high': i.High=true; break;
+      case 'drive': i.DriveOK=false; break;
+      case 'stopped': if (this.out.State===4) i.Stopped=false; break;
+      case 'extra': if (b?.entry != null && this.ms-b.entry>=1000) i.Low=true; break;
+      case 'blocked': if (this.out.State===4) i.ExitB=true; break;
+    }
+    return i;
+  }
+  step(command='') {
+    const i = this.advance(command);
+    return this.record(i, this.plc.scan(i,this.preset));
+  }
+  // Split at the image boundary for the optional compiled PLC process.
+  advance(command='') {
+    const old = this.out;
+    this.ms += SCAN;
+    if (old.State>0 && old.State<7) this.runMs+=SCAN;
+    this.move();
+    return this.sense(command);
+  }
+  record(i, o) {
+    const old = this.out, last = this.inputs;
+    this.inputs = i;
+    this.out = o;
+    const b=this.box;
+    if (old.State===4 && i.Stopped && b) {
+      this.stopError=Math.round((b.x-TARGET)*1000);
+      this.log('At rest · alignment error '+this.stopError+' mm');
+    }
+    for (const k of ['Low','High','Near','Far','Home','Front','ExitA','ExitB','Stopped']) {
+      if (i[k]!==last[k]) this.log(k+(i[k]?' ↑':' ↓'),'signal');
+    }
+    if (old.State!==o.State) {
+      if (o.Alarm) {
+        this.firstFault={ms:this.ms,state:STATES[old.State],code:o.Fault};
+        this.log('F'+o.Fault+' · '+FAULTS[o.Fault]+' during '+STATES[old.State],'fault');
+      } else {
+        this.firstFault=null;
+        this.log(STATES[old.State]+' → '+STATES[o.State],'state');
+      }
+    }
+    if (o.Tall && !old.Tall) this.log('Tall class stored');
+    const row = {ms:this.ms,...i,PresetMs:this.preset,...o,frontMm:b?Math.round(1000*b.x):'',
+                 pusherMm:this.stroke,kind:b?.kind ?? ''};
+    this.samples.push(row);
+    if (this.samples.length > 30000) this.samples.splice(0,1000);
+    if (o.CountA>old.CountA || o.CountB>old.CountB) {
+      const diverted=o.CountB>old.CountB;
+      const ok=b && (b.kind==='tall')===diverted;
+      if (ok) this.correct++;
+      this.log('Lane '+(diverted?'B':'A')+(ok?' confirmed':' · wrong class'),ok?'success':'fault');
+      this.box=null;
+    }
+    return row;
+  }
+}
+
+
+
+
+const cases = [
+  {name:'Short carton',kind:'short',lane:'A'},
+  {name:'Tall · 80 ms High lag',lane:'B'},
+  {name:'Slow belt · corrected',speed:0.4,preset:3750,lane:'B'},
+  {name:'Fast belt · corrected',speed:0.6,preset:2500,lane:'B'},
+  {name:'100 mm coast · corrected',overrun:0.1,preset:2800,lane:'B'},
+  {name:'Slow belt · 3 s timer',speed:0.4,fault:10,error:-300},
+  {name:'Fast belt · 3 s timer',speed:0.6,fault:10,error:300},
+  {name:'100 mm coast · 3 s timer',overrun:0.1,fault:10,error:100},
+  {name:'Low held on',inject:'low',fault:8},
+  {name:'Far active at stop',inject:'far',fault:10},
+  {name:'Front stuck off',inject:'front',fault:14},
+  {name:'Home missing on return',inject:'home',fault:15},
+  {name:'No side exit',inject:'exitB',fault:16},
+  {name:'No straight exit',kind:'short',inject:'exitA',fault:9},
+  {name:'Stop mid-travel',stopAt:1500,fault:1},
+  {name:'Drive unavailable',inject:'drive',fault:2},
+  {name:'Standstill missing',inject:'stopped',fault:12},
+  {name:'Second entry',inject:'extra',fault:5},
+  {name:'Side lane blocked',inject:'blocked',fault:11},
+  {name:'Orphan High',inject:'high',fault:4},
+  {name:'Tall with silent High',inject:'highOff',lane:'A',miss:true}
+];
+
+function runCase(c) {
+  const p = new Plant(c);
+  p.step('start');
+  p.admit(c.kind ?? 'tall');
+  p.inject = c.inject ?? 'none';
+  while (p.box && !p.out.Alarm && p.ms<10000) p.step(p.ms===c.stopAt?'stop':'');
+  const {CountA,CountB,Fault} = p.out;
+  const actual = Fault ? 'F'+Fault+' · '+FAULTS[Fault] :
+    CountA ? 'Lane A' : CountB ? 'Lane B' : 'Timeout';
+  const expected = c.fault ? 'F'+c.fault : 'Lane '+c.lane;
+  const pass = Fault === (c.fault ?? 0) &&
+    CountA===Number(c.lane==='A') && CountB===Number(c.lane==='B') &&
+    p.correct===Number(!c.fault&&!c.miss) && (c.error===undefined || c.error===p.stopError) &&
+    !p.samples.some(r => (r.Push && (r.BeltRun || !r.Stopped)) ||
+      (r.Alarm && (r.BeltRun || r.Push || r.FeedPermit))) &&
+    (!(c.lane==='A'||c.fault===10) || !p.samples.some(r=>r.Push));
+  return {p, actual, expected, pass};
+}
+
+// Geometry along the belt uses 240 SVG units per metre, origin at Low.
+// The transverse axis is schematic so the pusher and both exits fit on screen.
+const range=(n,fn)=> Array.from({length:n},(_,j)=>fn(j)).join('');
+function carton(tall) {
+  const h=tall?29:15;
+  return `<svg viewBox="0 0 54 56" aria-hidden="true">
+    <ellipse cx="27" cy="48" rx="22" ry="5" fill="#263760" opacity=".075"/>
+    <g transform="translate(0,${43-h})">
+      <path d="M5 0l22-10L49 0 27 10z" fill="#ffd39a"/>
+      <path d="M5 0l22 10v${h}L5 ${h}z" fill="#e8a15d"/>
+      <path d="M49 0L27 10v${h}l22-10z" fill="#bb7035"/>
+      <path d="M13 4L35-6l6 3L19 7v8l-6-3z" fill="#ffead0"/>
+      <path d="M32 14l11-5v6l-11 5z" fill="#fff2d9"/>
+    </g></svg>`;
+}
+const bolt=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="3.6" fill="#18263a"/><circle r="2.5" fill="#b7c8d9"/><path d="M-1.8 0h3.6" stroke="#455972"/></g>`;
+const beam=(tag,x)=>`
+<g transform="translate(${x} 0)" id="beam${tag}" class="beam">
+  <path d="M0 137V282" stroke-dasharray="5 5" stroke-width="2" stroke="currentColor"/>
+  ${[139,280].map(y=>`<g transform="translate(0 ${y})">
+    <rect x="-9" y="-12" width="18" height="24" rx="3" fill="#071526" stroke="#91a3b7"/>
+    <rect x="-5" y="-6" width="10" height="12" rx="2" fill="currentColor"/>
+    </g>`).join('')}
+</g>`;
+const label=(x,y,txt,color='#c0cee2')=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${txt}</text>`;
+const rail=(y,x,w)=>`<g transform="translate(${x} ${y})"><rect width="${w}" height="12" rx="3" fill="url(#steel)" stroke="#101d31" stroke-width="2"/>${range(Math.ceil(w/78),j=>bolt(14+j*73,6))}</g>`;
+function diagram(){
+  return `<svg id="cell" viewBox="0 0 900 401" role="img" aria-label="Top view of the sorting line. A carton enters from the left, travels right to lane A or is pushed down to lane B.">
+  <defs>
+    <linearGradient id="roll">
+      <stop stop-color="#192b40"/><stop offset=".12" stop-color="#405269"/><stop offset=".35" stop-color="#697f94"/>
+      <stop offset=".56" stop-color="#556c81"/><stop offset=".97" stop-color="#27384f"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#cddceb"/><stop offset=".26" stop-color="#96acc1"/><stop offset=".52" stop-color="#8098af"/>
+      <stop offset="1" stop-color="#485d74"/>
+    </linearGradient>
+    <linearGradient id="rod"><stop stop-color="#40526a"/><stop offset=".45" stop-color="white"/><stop offset=".8" stop-color="#93a6bc"/><stop offset="1" stop-color="#42546c"/></linearGradient>
+    <linearGradient id="kraft" x2=".8" y2="1"><stop stop-color="#ffda9c"/><stop offset="1" stop-color="#de8c40"/></linearGradient>
+    <pattern id="rollers" patternUnits="userSpaceOnUse" width="23" height="122">
+      <rect width="23" height="122" fill="#102034"/>
+      <rect width="21" height="122" rx="3" fill="url(#roll)"/>
+      <path d="M6 0v122" stroke="#acbed1" opacity=".2" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="caution" patternUnits="userSpaceOnUse" width="18" height="18" patternTransform="rotate(35)">
+      <rect width="18" height="18" fill="#111c2d"/><rect width="9" height="18" fill="#f7b641"/>
+    </pattern>
+    <filter id="shadow" x="-50%" y="-50%" width="220%" height="240%"><feDropShadow dx="1" dy="5" stdDeviation="5" flood-opacity=".55"/></filter>
+  </defs>
+  <g stroke="#71869d" stroke-width="1" opacity=".85" fill="none">
+    <path d="M230 71V47M230 57H495M230 57l8-4m-8 4 8 4M495 57l-8-4m8 4-8 4"/>
+    <path d="M230 112v13M722 106v19M614 57h29"/>
+  </g>
+  ${label(355,47,'1.35 m','#93a9c1')}
+  ${label(230,99,'Low / High')}${label(722,96,'Exit A')}
+  <text x="655" y="62" fill="#c0cee2">Pusher</text>
+  <g transform="translate(615 273) rotate(90)">
+    <rect width="111" height="122" fill="url(#rollers)"/>
+    ${rail(-5,0,112)}${rail(115,0,112)}
+    <path d="M10 47l13 14-13 14m48-28 13 14-13 14" class="arrows"/>
+  </g>
+  <rect x="42" y="144" width="800" height="133" rx="6" fill="#0a1725" stroke="#445775" stroke-width="2"/>
+  <rect id="conveyor" x="50" y="149" width="785" height="122" fill="url(#rollers)"/>
+  <g class="arrows">${[85,302,388,469,661,781].map(x=>`<path d="M${x} 193l15 17-15 17m15-34 15 17-15 17"/>`).join('')}</g>
+  ${rail(134,40,805)}${rail(273,40,453)}${rail(273,614,231)}
+  <path d="M418 304H536l33-19M723 304H644l-33-19" stroke="#74869e" fill="none"/>
+  ${label(384,309,'Near')}${label(751,309,'Far')}
+  ${beam('Low',230)}${beam('Near',578)}${beam('Far',602)}${beam('ExitA',722)}
+  <g transform="translate(764 379) rotate(90)">${beam('ExitB',-52)}</g>
+  <g id="actuator">
+    <rect id="shaft" x="544" y="92" width="20" height="28" fill="url(#rod)"/><g id="moving">
+    <rect x="506" y="113" width="96" height="16" rx="3" fill="url(#steel)" stroke="#0d1a2d" stroke-width="2"/>
+    <rect x="510" y="116" width="88" height="9" fill="url(#caution)"/></g>
+    <rect x="507" y="15" width="94" height="86" rx="6" fill="#364c66" stroke="#7f94ae"/>
+    ${bolt(516,25)}${bolt(592,25)}${bolt(516,91)}${bolt(592,91)}
+    <rect x="526" y="21" width="56" height="75" rx="4" fill="url(#rod)"/>
+    <rect x="522" y="15" width="64" height="13" rx="3" fill="url(#steel)" stroke="#122035"/>
+    <rect x="522" y="87" width="64" height="14" rx="3" fill="url(#steel)" stroke="#122035"/>
+    <rect id="homeLed" x="529" y="91" width="11" height="5" rx="2" fill="#5bf1c5"/>
+  </g>
+  <g id="pkg" filter="url(#shadow)">
+    <rect x="-36" y="-34" width="72" height="74" rx="4" fill="#955222"/>
+    <rect x="-36" y="-38" width="72" height="72" rx="3" fill="url(#kraft)" stroke="#f5c283" stroke-width="1.5"/>
+    <path d="M-36-2H36" stroke="#894b22" stroke-width="1.6"/>
+    <path d="M-8-38H8V34H-8z" fill="#ffe2ad" opacity=".83"/>
+    <path d="M-8 34H8v6H-8z" fill="#daa15e"/>
+    <rect x="12" y="6" width="19" height="19" fill="#fff7e9" rx="1"/>
+    <text id="kind" x="21.5" y="20" text-anchor="middle" fill="#382712" font-size="13" font-weight="800">T</text>
+  </g>
+  <g transform="translate(731 190)"><rect width="140" height="40" rx="8" fill="#123d3a" stroke="#38bb98"/>
+  ${label(68,26,'Lane A  →','#75f5cc')}</g>
+  <g transform="translate(655 337)"><rect width="140" height="40" rx="8" fill="#332d57" stroke="#8773ce"/>
+  ${label(68,26,'Lane B  ↓','#c3adff')}</g>
+  ${label(554,375,'Exit B','white')}
+  <g transform="translate(51,329)"><circle id="lowLamp" r="5"/><text x="15" y="5">Low</text><circle id="highLamp" cx="87" r="5"/><text x="102" y="5">High</text>
+    <text x="0" y="36" fill="#93a9c1" id="position">Awaiting start</text>
+  </g>
+</svg>`;
+}
+
+function renderCell(p,next) {
+  const $=id=>document.getElementById(id);
+  const i=p.inputs, b=p.box;
+  for(const tag of ['Low','Near','Far','ExitA','ExitB']){
+    $('beam'+tag).classList.toggle('active', i[tag]);
+  }
+  for(const k of ['Low','High','Home']) {
+    const id=k==='Home'?'homeLed':k.toLowerCase()+'Lamp';
+    $(id).setAttribute('fill',i[k]?'#53f5d0':'#65768b');
+  }
+  $('rollers').setAttribute('patternTransform','translate('+(p.beltMm*0.24%23)+' 0)');
+  const mm=p.stroke;
+  const extend = Math.min(41,mm*0.65) + mm*0.205;
+  $('shaft').setAttribute('height',28+extend);
+  $('moving').setAttribute('transform','translate(0 '+extend+')');
+  $('pkg').setAttribute('transform','translate('+(230+((b?.x??-0.18)-0.15)*240)+' '+(210+(b?.y??0)*205)+')');
+  $('pkg').setAttribute('opacity', b ? (b.y>0.88 || b.x>2.43 ? 0 : 1) : p.out.Alarm ? 0 : .85);
+  $('kind').textContent=(b?.kind??next)==='tall'?'T':'S';
+  $('position').textContent = b ? (b.kind==='tall'?'Tall':'Short')+' carton  ·  '+(p.stopError!=null?'Offset '+p.stopError+' mm':b.x.toFixed(2)+' m') :
+    p.out.Alarm?'Feed inhibited':'Staged  ·  '+next+' carton';
+}
+
+
+
+// Read-only monitor. Use the contact image from each individual rung, since
+// multiple rungs can write the same tag during a scan.
+const ldText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const ldPath=(d,cls='')=>`<path class="${cls}" d="${d}"/>`;
+const ldLabel=(x,y,text,cls='')=>`<text x="${x}" y="${y}" class="${cls}">${ldText(text)}</text>`;
+
+function drawFunctionBlock({block,type,preset},x,y,halfWidth) {
+  const timer=type==='TON', counter=type==='CTU';
+  const pin=timer?'IN':counter?'CU':'CLK';
+  const left=x-halfWidth, right=x+halfWidth;
+  let body=ldLabel(x,y-35,block,'ld-tag')+
+    `<rect x="${left}" y="${y-26}" width="${2*halfWidth}" height="${timer||counter?84:52}" rx="7" class="ld-fb"/>`+
+    ldLabel(left+20,y+4,pin,'ld-pin')+ldLabel(x,y+4,type,'ld-tag')+
+    ldLabel(right-15,y+4,'Q','ld-pin');
+  if(timer||counter){
+    body+=ldPath(`M${left} ${y+16}H${right}`,'ld-divider')+
+          ldLabel(x,y+33,(timer?'PT ':'PV ')+preset,'ld-pin')+
+          ldLabel(x,y+49,'—','ld-reading');
+  }
+  if(counter) body+=ldLabel(left-28,y+42,'FALSE','ld-pin')+ldLabel(left+12,y+42,'R','ld-pin')+
+    ldPath(`M${left-9} ${y+38}h9`);
+  return body;
+}
+
+function renderRung(rung,width) {
+  const {branches,coil}=rung;
+  const columns=Math.max(1,...branches.map(b=>b.length));
+  const compact=width<600;
+  const sizes=Array.from({length:columns},(_,j)=>Math.max(compact?62:94,
+    ...branches.map(row=>(row[j]?.replace(/^!/,'').length??0)*8+23)));
+  const minContacts=sizes.reduce((a,b)=>a+b);
+  const coilWidth=Math.max(compact?80:140,coil.name.length*8+24);
+  const hasBlock=!!coil.block;
+  const halfWidth=compact?(coil.type==='R_TRIG'?68:84):109;
+  const gap=compact && coil.type!=='CTU'?14:79;
+  const tail=coilWidth+(hasBlock?2*halfWidth+gap+(compact?12:27):compact?14:34);
+  const w=Math.max(width,tail+minContacts+44);
+  const join=w-tail, end=w-4, out=end-coilWidth/2;
+  const y0=hasBlock?52:42, bottom=y0+74*(branches.length-1);
+  const h=Math.max(bottom+40,hasBlock?122:0);
+  const xBlock=join+gap+halfWidth;
+  const spacing=Math.min(126,(join-26-minContacts)/columns);
+  const centers=[];
+  let left=18+Math.min(125,(join-26-minContacts-columns*spacing)*0.30);
+  for(const size of sizes) {
+    centers.push(left+(size+spacing)/2);
+    left+=size+spacing;
+  }
+
+  let content=ldPath(`M4 7V${h-7}`,'ld-rail ld-source')+ldPath(`M${end} 7V${h-7}`,'ld-rail');
+  for(const [j,series] of branches.entries()){
+    const y=y0+74*j;
+    let start=4;
+    for(const [k,tag] of series.entries()){
+      const x=centers[k];
+      const nc=tag.startsWith('!');
+      const text=nc?tag.slice(1):tag;
+      content+=ldPath(`M${start} ${y}H${x-8}`,'ld-wire');
+      content+=`<g transform="translate(${x} ${y})" class="ld-contact">
+        <title>${ldText(text)} · Normally ${nc?'closed':'open'}</title>
+        ${ldLabel(0,-21,text,'ld-tag')}
+        ${ldPath('M-8 -12V12M8 -12V12'+(nc?'M-15 14L15 -14':''))}
+        ${ldLabel(0,29,'—','ld-bit')}
+      </g>`;
+      start=x+8;
+    }
+    content+=ldPath(`M${start} ${y}H${join}`,'ld-wire');
+    if(j) content+=ldPath(`M${join} ${y}v-74`,'ld-return');
+    if(branches.length>1) content+=`<circle cx="${join}" cy="${y}" r="3.2" class="ld-joint"/>`;
+  }
+  content+=ldPath(`M${join} ${y0}H${hasBlock?xBlock-halfWidth:out-16}`,'ld-in');
+  if(hasBlock) {
+    content+=drawFunctionBlock(coil,xBlock,y0,halfWidth);
+    content+=ldPath(`M${xBlock+halfWidth} ${y0}H${out-16}`,'ld-out');
+  }
+  const letter={set:'S',reset:'R'}[coil.type]??'';
+  content+=`<g transform="translate(${out} ${y0})" class="ld-coil">
+    ${ldLabel(0,-21,coil.name,'ld-tag')}
+    ${ldPath('M-9 -13Q-23 0 -9 13M9 -13Q23 0 9 13')}
+    ${ldLabel(0,5,letter,'ld-mode')}
+    ${ldLabel(0,29,'—','ld-value')}
+  </g>`+ldPath(`M${out+16} ${y0}H${end}`,'ld-out');
+  const fit=width/w>0.78 ? width/w : 1;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w*fit}" height="${h*fit}" role="img" aria-label="Rung ${rung.id}">
+    <title>${ldText(rung.title)} · ${ldText(coil.name)}</title>${content}</svg>`;
+}
+
+function bindRung(container,rung) {
+  const one=selector=>container.querySelector(selector);
+  const many=selector=>Array.from(container.querySelectorAll(selector));
+  const wires=many('.ld-wire'), contacts=many('.ld-contact'), bits=many('.ld-bit');
+  const joins=many('.ld-joint'), returns=many('.ld-return');
+  const source=one('.ld-source'), input=one('.ld-in'), outputs=many('.ld-out');
+  const stored=one('.ld-value'), coil=one('.ld-coil'), reading=one('.ld-reading');
+  const fb=one('.ld-fb'), status=one('.ld-status');
+  const power=(el,on)=>el.classList.toggle('ld-hot',Boolean(on));
+  const show=(el,text)=>{if(el.textContent!==text) el.textContent=text};
+  const {branches}=rung;
+  let previous='';
+  return sample=>{
+    const present=!!sample;
+    // Keep the DOM unchanged on scans where only a timer reading advanced.
+    if(reading) show(reading,!present?'—':rung.coil.type==='CTU'?'CV '+sample.cv:
+        'ET '+sample.et+' / '+sample.pt+' ms');
+    const key=present?sample.inputs.join(';')+'|'+sample.power+'|'+sample.output:'none';
+    if(key===previous) return;
+    previous=key;
+    power(source,present);
+    let wireIndex=0, contactIndex=0;
+    const ends=[];
+    for(const [j,series] of branches.entries()){
+      let flow=present;
+      for(const [k,tag] of series.entries()){
+        power(wires[wireIndex++],flow);
+        const raw=sample?.inputs[j][k];
+        flow=flow && Boolean(raw)!==tag.startsWith('!');
+        power(contacts[contactIndex],flow);
+        show(bits[contactIndex++],present?String(Number(raw)):'—');
+      }
+      power(wires[wireIndex++],flow);
+      ends.push(flow);
+    }
+    // Only highlight a vertical return segment when a branch below powers it.
+    let returning=false;
+    for(let j=joins.length-1;j>=0;j--){
+      returning=returning||ends[j];
+      power(joins[j],returning);
+      if(j) power(returns[j-1],returning);
+    }
+    power(input,sample?.power);
+    power(status,sample?.power);
+    if(fb) power(fb,sample?.power);
+    const result=rung.coil.block?sample?.output:sample?.power;
+    for(const el of outputs)power(el,result);
+    power(coil,result);
+    show(status,!present?'No scan':sample.power?'Powered':'Open');
+    show(stored,present?'Bit '+Number(sample.output):'—');
+    stored.classList.toggle('ld-stored',!!sample?.output);
+  };
+}
+
+class LadderView {
+  constructor(){
+    this.list=document.getElementById('ldNetworks');
+    this.group=document.getElementById('ldGroup');
+    this.find=document.getElementById('ldFind');
+    this.count=document.getElementById('ldTotal');
+    this.group.add(new Option('All sections',''));
+    for(const name of new Set(rungs.map(r=>r.group))) this.group.add(new Option(name,name));
+    this.group.onchange=this.find.oninput=()=>{
+      const offset=document.getElementById('ladder').getBoundingClientRect().top;
+      if(offset<0) window.scrollBy(0,offset);
+      this.build();
+    };
+    this.monitors=[];
+    this.trace=[];
+    this.width=0;
+    new ResizeObserver(()=>{
+      if(this.list.clientWidth && this.width!==this.list.clientWidth) this.build();
+    }).observe(this.list);
+  }
+  build(){
+    const query=this.find.value.trim().toLowerCase();
+    this.list.replaceChildren();
+    this.monitors=[];
+    this.width=this.list.clientWidth;
+    let section;
+    const nodes=document.createDocumentFragment();
+    for(const r of rungs){
+      if(this.group.value && this.group.value!==r.group)continue;
+      const terms=[r.id,String(r.id).padStart(3,'0'),r.group,r.title,...r.branches.flat(),...Object.values(r.coil)];
+      if(query && !terms.join(' ').toLowerCase().includes(query)) continue;
+      if(section!==r.group){
+        const heading=document.createElement('h2');
+        heading.textContent=section=r.group;
+        nodes.append(heading);
+      }
+      const article=document.createElement('article');
+      article.className='ld-rung';
+      article.id='rung-'+r.id;
+      const number=String(r.id).padStart(3,'0');
+      article.innerHTML=`<div class="ld-title"><code>${number}</code><h3>${ldText(r.title)}</h3><span class="ld-status">No scan</span></div>
+        <div class="ld-svg">${renderRung(r,this.width-(window.innerWidth<=620?22:36))}</div>`;
+      this.monitors.push([r.id-1,bindRung(article,r)]);
+      nodes.append(article);
+    }
+    this.list.append(nodes);
+    const fit=document.getElementById('ldFit');
+    fit.hidden=![...this.list.querySelectorAll('svg')].some(x=>x.width.baseVal.value>this.width-(window.innerWidth<=620?22:36));
+    fit.onclick=()=>{
+      const enabled=this.list.classList.toggle('ld-fit');
+      fit.setAttribute('aria-pressed',enabled);
+      fit.textContent=enabled?'Actual size':'Fit width';
+    };
+    this.count.textContent=this.monitors.length+' / '+rungs.length+' rungs';
+    if(!this.monitors.length) this.list.innerHTML='<p class="panel">No matching rungs. Try another tag or select All sections.</p>';
+    this.update(this.trace);
+  }
+  update(trace=[]){
+    this.trace=trace;
+    if(!this.width && this.list.clientWidth) return this.build();
+    for(const [j,refresh] of this.monitors)refresh(trace[j]);
+  }
+}
+
+
+
+
+
+
+
+const $ = s=>document.querySelector(s);
+const all = s=>[...document.querySelectorAll(s)];
+const icons = {
+  ladder:'M3 3v18M21 3v18M3 8h6M15 8h6M9 5v6M15 5v6M3 16h6m6 0h6M10 13q-4 3 0 6m4-6q4 3 0 6',
+  find:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  cpu:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  flask:'M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+  book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  play:'M6 4l13 8-13 8z',stop:'M5 5h14v14H5z',pause:'M7 5h3v14H7zM14 5h3v14h-3z',
+  step:'M5 5l10 7-10 7zM19 5v14',reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  refresh:'M20 10A8 8 0 0 0 6 6L4 9m0-6v6h6m10 6-2 3A8 8 0 0 1 4 14m16 7v-6h-6',
+  plus:'M12 4v16M4 12h16',tune:'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
+  warn:'M12 3L2 21h20zM12 10v4m0 3v.1',right:'M3 12h18m-7-7 7 7-7 7',
+  turn:'M5 4v6q0 4 4 4h11m-6-6 6 6-6 6',
+  target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  activity:'M2 12h5l3-9 4 18 3-9h5',download:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',
+  close:'M5 5l14 14M5 19L19 5'
+};
+function icon(name){
+  const fill=['play','stop','pause'].includes(name)?'currentColor':'none';
+  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="'+fill+'" d="'+icons[name]+'"/></svg>';
+}
+all('i[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));
+$('#diagram').innerHTML=diagram();
+const ldView=new LadderView();
+$('#ldRate').innerHTML=$('#rate').innerHTML;
+$('#ldRate').onchange=()=>$('#rate').value=$('#ldRate').value;
+$('#rate').onchange=()=>$('#ldRate').value=$('#rate').value;
+$('#ldLegend').onclick=()=>$('#ldKey').showModal();
+$('#toLadder').onclick=()=>{
+  $('nav [data-page=ladder]').click();
+  window.scrollTo(0,0);
+  $('#ldGroup').focus({preventScroll:true});
+};
+all('.choices button').forEach(e=>e.querySelector('span').innerHTML=carton(e.dataset.kind==='tall'));
+for(const [v,name] of Object.entries(INJECTIONS)) $('#fault').add(new Option(name,v));
+
+const info=['Start pulse','Healthy stop circuit','Acknowledge pulse','Presence beam','Height beam','Window entry','Window end','Retracted limit','Extended limit','Straight beam','Side beam','Standstill','Drive healthy',
+            'Conveyor command','Monostable cylinder','Latched fault','Allow admission'];
+for (const [j,k] of [...INPUTS,...OUTPUTS].entries()){
+  const input=j<INPUTS.length;
+  const bit=input?j:j-INPUTS.length;
+  const address=(input?'I':'Q')+Math.floor(bit/8)+'.'+bit%8;
+  $(input?'#inputs':'#outputs').insertAdjacentHTML('beforeend',
+    `<div class="bit"><code>${address}</code><b>${k}</b><small>${info[j]}</small><output id="bit${k}"></output></div>`);
+}
+let plant=new Plant(), kind='tall', paused=false, page='overview', lastEvent, lastFeed=0;
+let lastPaint=0, lastTime=performance.now(), budget=0;
+let notifyTimer;
+const seconds=ms=>(ms/1000).toFixed(2);
+const clock=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+seconds(ms%60000).padStart(5,'0');
+const write=(id,v)=>{
+  const e=$(id);
+  if (e.textContent!==String(v)) e.textContent=v;
+};
+function notify(message) {
+  clearTimeout(notifyTimer);
+  write('#notice',message);
+  $('#notice').hidden=false;
+  notifyTimer=setTimeout(()=>$('#notice').hidden=true,4300);
+}
+function download(samples,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([asCSV(samples)],{type:'text/csv'}));
+  a.download=name+'.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function logTable(){
+  if (lastEvent===plant.events[0]) return;
+  lastEvent=plant.events[0];
+  const filter=$('#filter').value;
+  const rows=plant.events.filter(e=>filter==='all'||filter===e.level);
+  $('#events').innerHTML=rows.map(e=>`<tr class="${e.level}"><td>${clock(e.ms)}</td><td>${e.state}</td><td>${e.message}</td></tr>`).join('')||
+    '<tr><td colspan="3">No matching events</td></tr>';
+}
+function io(){
+  const p=plant,o=p.out;
+  write('#snapshot',clock(p.ms)+' · '+STATES[o.State]);
+  for(const k of [...INPUTS,...OUTPUTS]){
+    const v=p.inputs[k]??o[k];
+    write('#bit'+k,Number(v));
+    $('#bit'+k).classList.toggle('on',v);
+  }
+  drawHistory(p);
+  const mem={'Tall latch':Number(o.Tall),'Elapsed / preset':o.ElapsedMs+' / '+p.preset+' ms',
+    'Near seen':Number(p.plc.seenNear),'Exit A seen':Number(p.plc.seenA),'Exit B seen':Number(p.plc.seenB),
+    'Count A / B':o.CountA+' / '+o.CountB,'Fault code':o.Fault,'Entries / correct':p.tested+' / '+p.correct,
+    'Leading edge':p.box?Math.round(p.box.x*1000)+' mm':'—','Stop offset':p.stopError===null?'—':p.stopError+' mm'};
+  $('#memory').innerHTML=Object.entries(mem).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('');
+}
+function paint(){
+  const p=plant, o=p.out, s=o.State, f=p.firstFault;
+  const live=!!s && !o.Alarm;
+  const settling=!!(p.stroke||p.velocity);
+  const auto=$('#auto').checked;
+  $('#start').disabled=!!s||settling||!!p.box;
+  $('#stop').disabled=!live;
+  $('#reset').disabled=!o.Alarm || settling || !!p.box || p.inject!=='none';
+  $('#tune').disabled=live||settling;
+  $('#alert').hidden=!f&&!(!s&&p.box);
+  if(!$('#alert').hidden){
+    write('#reason',f?'F'+f.code+' · '+FAULTS[f.code]+' · '+f.state+' at '+clock(f.ms):'Interrupted feed · clear the carton');
+    const cleared=!settling&&!p.box&&p.inject==='none';
+    write('#advice',settling?'Waiting for standstill and pusher return.':cleared?
+      'Line clear. Press Reset, then Start.':'Clear the virtual line and overrides.'+(f?' Reset and start separately.':''));
+    $('#clear').disabled=settling||cleared;
+  }
+  write('#status',o.Alarm?'Fault':paused?'Paused':live?'Running':'Idle');
+  $('#status').className='badge '+(o.Alarm?'fault':paused?'paused':live?'run':'');
+  $('#ldPause').disabled=$('#pause').disabled=$('#freeze').disabled=!live;
+  $('#ldStep').disabled=$('#step').disabled=$('#one').disabled=!paused;
+  if(page==='ladder'){
+    $('#ldLamp').classList.toggle('on',live&&!paused);
+    write('#ldState',STATES[s]);
+    write('#ldClock',clock(p.ms));
+    write('#ldScan','Scan '+p.ms/SCAN);
+    return ldView.update(p.plc.trace);
+  }
+  if(page==='io') return io();
+  if(page!=='overview') return;
+  $('#runLed').classList.toggle('on',live&&!paused);
+  $('#feed').disabled=auto||!o.FeedPermit||!!p.box||paused;
+  write('#feed span','Feed '+kind+' carton');
+  write('#feedText',auto?(live?'Next carton: '+kind+' · Alternating heights':'Start to alternate '+kind+' and '+(kind==='tall'?'short':'tall')+' cartons.') :
+    live?(p.box?'Waiting for the current carton to clear.':'Select a carton, then feed it.'):'Press Start to enable manual feed.');
+  for(const e of all('.choices button'))e.setAttribute('aria-pressed',e.dataset.kind===kind);
+  write('#clock',clock(p.ms));
+  write('#state',STATES[s]);
+  write('#stored',o.Tall?'Tall':s===3?'Short':s===2?'Reading':'—');
+  write('#elapsed',seconds(o.ElapsedMs));
+  write('#pt','/ '+seconds(p.preset)+' s');
+  $('#progress').style.width=(o.ElapsedMs*100/p.preset)+'%';
+  write('#stroke',p.inputs.Home?'Home':p.inputs.Front?'Front':o.Push?'Extending':p.stroke?'Returning':'Unknown');
+  write('#speed',p.speed.toFixed(2)+' m/s');
+  write('#preset',seconds(p.preset)+' s');
+  write('#coast',p.overrun*1000+' mm');
+  write('#a',o.CountA);
+  write('#b',o.CountB);
+  write('#accuracy',p.tested?(100*p.correct/p.tested).toFixed(1)+'%':'—');
+  write('#throughput',p.runMs?((o.CountA+o.CountB)*60000/p.runMs).toFixed(1):'—');
+  $('#fault').value=p.inject;
+  $('#fault').classList.toggle('injected',p.inject!=='none');
+  renderCell(p,kind);
+  logTable();
+}
+function pause(on){
+  paused=on;
+  const label=paused?'Resume':'Pause';
+  write('#freeze',label);
+  write('#ldPause span',label);
+  $('#ldPause i').innerHTML=icon(on?'play':'pause');
+  $('#pause i').innerHTML=icon(on?'play':'pause');
+  $('#pause').title=label+' simulation';
+  $('#pause').setAttribute('aria-label',$('#pause').title);
+  budget=0;
+}
+function tick(cmd){
+  const p=plant;
+  const available=p.out.FeedPermit;
+  p.step(cmd);
+  if(p.out.Alarm && paused) pause(false);
+  if (!available&&p.out.FeedPermit)lastFeed=p.ms;
+  if($('#auto').checked && p.out.FeedPermit && !p.box && p.ms-lastFeed>=450){
+    p.admit(kind);
+    kind=kind==='short'?'tall':'short';
+  }
+}
+function frame(now){
+  const dt=Math.min(150,now-lastTime);
+  lastTime=now;
+  const p=plant;
+  if(!paused && (p.out.State>0 && !p.out.Alarm || p.stroke || p.velocity || p.inputs.Start || p.inputs.Reset || !p.inputs.StopOK || (!p.out.State && p.inject==='high'))){
+    budget+=dt*Number($('#rate').value);
+    while(budget>=SCAN){
+      budget-=SCAN;
+      tick();
+    }
+    if(now-lastPaint>=32 || p.out.Alarm || !p.out.State){
+      paint(); lastPaint=now;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+for(const cmd of ['start','stop','reset']){
+  $('#'+cmd).onclick=()=>{
+    pause(false);
+    tick(cmd);
+    if(cmd==='reset' && !plant.out.State) notify('Fault acknowledged. Press Start to resume.');
+    paint();
+  };
+}
+$('#feed').onclick=()=>{plant.admit(kind);paint()};
+$('#clear').onclick=()=>{plant.recover();plant.step();paint()};
+$('#auto').onchange=paint;
+$('#filter').onchange=()=>{lastEvent=null;logTable()};
+$('#ldPause').onclick=$('#pause').onclick=$('#freeze').onclick=()=>{pause(!paused);paint()};
+$('#ldStep').onclick=$('#step').onclick=$('#one').onclick=()=>{tick();paint()};
+$('#new').onclick=()=>$('#session').showModal();
+$('#confirm').onclick=()=>{
+  pause(false); kind='tall'; plant=new Plant(plant); $('#session').close();
+  $('#notice').hidden=true; $('#filter').value='all';
+  plant.log('New session · Ready to start');paint();
+};
+$('#guide').onclick=()=>$('#help').showModal();
+for(const e of all('.close')) e.onclick=()=>e.closest('dialog').close();
+for(const e of all('.export'))e.onclick=()=>plant.samples.length?download(plant.samples,'sortlab-scans'):notify('Start the simulation to record samples.');
+for(const e of all('.choices button'))e.onclick=()=>{kind=e.dataset.kind;paint()};
+$('#fault').onchange=e=>{
+  plant.inject=e.target.value;
+  plant.log('Injection · '+INJECTIONS[plant.inject]);
+  paint();
+};
+function calculate(){
+  const v=Number($('#setSpeed').value), d=Number($('#setCoast').value);
+  const ideal=recommended(v,d);
+  const lowMs=Math.ceil(LENGTH/v*1000/SCAN)*SCAN;
+  $('#setPreset').min=seconds(lowMs);
+  const offset=Math.round((v*Number($('#setPreset').value)+d-1.5)*1000);
+  write('#ideal','Calculated preset: '+seconds(ideal)+' s');
+  write('#predict',Number($('#setPreset').value)*1000<lowMs?
+    'Allow at least '+seconds(lowMs)+' s for Low to clear.':'Predicted stop offset: '+offset+' mm');
+  return ideal;
+}
+$('#tune').onclick=()=>{
+  const set=(sel,val)=> $(sel).value=[...$(sel).options].find(e=>Number(e.value)===val).value;
+  set('#setSpeed',plant.speed);
+  set('#setCoast',plant.overrun);
+  $('#setPreset').value=seconds(plant.preset);
+  calculate();$('#timing').showModal();
+};
+$('#timingForm').oninput=calculate;
+$('#use').onclick=()=>{$('#setPreset').value=seconds(calculate());calculate()};
+$('#timingForm').onsubmit=e=>{
+  e.preventDefault();
+  plant.speed=Number($('#setSpeed').value);
+  plant.overrun=Number($('#setCoast').value);
+  plant.preset=Math.round(Number($('#setPreset').value)*1000);
+  plant.log('Timing saved · '+plant.speed+' m/s · '+plant.preset+' ms');
+  $('#timing').close();paint();
+};
+const headings={overview:['Box sorting line','Height sorting station · Single carton · 10 ms scan'],
+  ladder:['Ladder logic','SortLine · 10 ms task · PLCopen LD'],
+  io:['I/O monitor','Input image and output commands · Latest scan'],
+  lab:['Test bench','Isolated trials · 10 ms fixed steps']};
+for (const e of all('nav button'))e.onclick=()=>{
+  page=e.dataset.page;
+  for(const x of all('.page'))x.hidden=x.id!==page;
+  all('nav button').forEach(x=>x.removeAttribute('aria-current'));
+  e.setAttribute('aria-current','page');
+  write('#title',headings[page][0]);write('#subtitle',headings[page][1]);
+  paint();
+};
+function showSuite(run){
+  let passed=0;
+  $('#cases').replaceChildren();
+  for(const [n,c] of cases.entries()){
+    const t=run?runCase(c):null;
+    if(t?.pass)passed++;
+    const tr=document.createElement('tr');
+    const expected=c.fault?'F'+c.fault:'Lane '+c.lane;
+    tr.innerHTML=`<td>${c.name}</td><td>${expected}</td><td>${t?.actual??'—'}</td>
+      <td class="${!t?'':t.pass?'pass':'fail'}">${!t?'Ready':t.pass?'Pass':'Fail'}</td><td><button>CSV</button></td>`;
+    tr.querySelector('button').onclick=()=>download((t??runCase(c)).p.samples,'trial-'+(n+1));
+    $('#cases').append(tr);
+  }
+  if(run)write('#suite',passed+' / '+cases.length+' passed · Ladder logic');
+}
+$('#runTests').onclick=()=>showSuite(true);
+showSuite(false);
+plant.log('Line initialized · Ready to start');
+ $('nav [data-page=ladder]').click();
+paint();
+requestAnimationFrame(frame);
+
+// Render state changes only while watching the I/O page. The chart preserves
+// single-scan edges even if multiple scans ran between browser repaints.
+function drawHistory(p) {
+  const rows=p.samples.slice(-800);
+  const tags=['Low','High','Tall','BeltRun','Stopped','Push','ExitA','ExitB'];
+  const origin=Math.max(0,p.ms-8000);
+  let markup='';
+  for(let j=0;j<=8;j++){
+    const x=106+110*j;
+    markup+='<path stroke="#dde5ef" d="M'+x+' 0v205"/>'+
+      '<text text-anchor="middle" x="'+x+'" y="226">'+seconds(origin+j*1000)+'s</text>';
+  }
+  for(const [j,tag] of tags.entries()){
+    const y=21+j*26;
+    let path='M106 '+y, high=false;
+    for(const [k,row] of rows.entries()){
+      if(high!==row[tag]){
+        high=row[tag];
+        path+='H'+(106+k*1.1)+'v'+(high?-15:15);
+      }
+    }
+    path+='H'+(106+rows.length*1.1);
+    markup+='<text x="0" y="'+y+'">'+tag+'</text><path stroke="'+(j%2?'#087c5c':'#2854de')+
+      '" stroke-width="2" fill="none" d="'+path+'"/>';
+  }
+  $('#history').innerHTML=markup;
+}
+</script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect fill="#2958ed" width="34" height="34" rx="9"/><path d="M6 11l11-6 11 6-11 6z" fill="white"/><path d="M6 17l11 6 11-6M6 23l11 6 11-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>SortLab</strong>
+  <nav aria-label="Workspace">
+    <button data-page="overview" aria-current="page"><i data-icon="grid"></i>Overview</button>
+    <button data-page="ladder"><i data-icon="ladder"></i>Ladder logic</button>
+    <button data-page="io"><i data-icon="cpu"></i>I/O monitor</button>
+    <button data-page="lab"><i data-icon="flask"></i>Test bench</button>
+  </nav>
+  <div class="end"><span class="tag">Simulation only</span><button id="guide" class="light"><i data-icon="book"></i>Guide</button></div>
+</div></header>
+<main class="wrap">
+<noscript>This simulator needs JavaScript. Follow the README to serve it locally.</noscript>
+<div class="heading row">
+  <div><div class="row"><h1 id="title">Box sorting line</h1><span id="status" class="badge">Idle</span></div>
+  <p id="subtitle">Height sorting station · Single carton · 10 ms scan</p></div>
+  <div class="actions">
+    <button id="start" class="start"><i data-icon="play"></i>Start</button>
+    <button id="stop" class="stop" disabled><i data-icon="stop"></i>Stop</button>
+    <button id="reset" title="Acknowledge a cleared fault"><i data-icon="reset"></i>Reset</button>
+    <button id="new" title="New session" aria-label="New session"><i data-icon="refresh"></i></button>
+  </div>
+</div>
+<div id="alert" class="alert row" role="alert" hidden><div><strong id="reason"></strong><p id="advice"></p></div><button id="clear">Clear line &amp; overrides</button></div>
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="overview" class="page">
+  <div class="workspace">
+    <section class="stage">
+      <div class="stage-head row">
+        <div class="row"><span class="led" id="runLed"></span><h2>Line view</h2><span class="vertical"></span><span id="clock">00:00.00</span></div>
+        <div class="row playback">
+          <select aria-label="Playback speed" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+          <button id="pause" title="Pause simulation" aria-label="Pause simulation" disabled><i data-icon="pause"></i></button>
+          <button id="step" title="Advance one scan while paused" aria-label="Advance one scan" disabled><i data-icon="step"></i></button>
+        </div>
+      </div>
+      <div id="diagram"></div>
+      <div class="telemetry">
+        <div><small>PLC state</small><strong id="state">Idle</strong></div>
+        <div><small>Stored class</small><strong id="stored">—</strong></div>
+        <div class="time"><small>Travel timer</small><strong><span id="elapsed">0.00</span> <em id="pt">/ 3.00 s</em></strong><div class="track"><span id="progress"></span></div></div>
+        <div><small>Pusher</small><strong id="stroke">Home</strong></div>
+      </div>
+    </section>
+    <section class="panel controls">
+      <div class="row"><h2>Carton feed</h2><label class="switch"><input type="checkbox" id="auto" checked><span></span>Auto feed</label></div>
+      <div class="choices">
+        <button data-kind="short" aria-pressed="false"><span class="carton"></span><span>Short<small>Lane A</small></span></button>
+        <button data-kind="tall" aria-pressed="true"><span class="carton"></span><span>Tall<small>Lane B</small></span></button>
+      </div>
+      <button class="blue" id="feed"><i data-icon="plus"></i><span>Feed tall carton</span></button>
+      <p id="feedText">Start to alternate tall and short cartons.</p>
+      <hr>
+      <div class="row"><h2>Timing</h2><button class="light link" id="tune"><i data-icon="tune"></i>Adjust</button></div>
+      <dl>
+        <div><dt>Belt speed</dt><dd id="speed">0.50 m/s</dd></div>
+        <div><dt>Travel preset</dt><dd id="preset">3.00 s</dd></div>
+        <div><dt>Stopping distance</dt><dd id="coast">0 mm</dd></div>
+      </dl>
+      <hr>
+      <label for="fault" class="faultlabel"><i data-icon="warn"></i>Fault injection</label>
+      <select id="fault"></select>
+    </section>
+  </div>
+  <div class="stats">
+    <section class="panel"><div class="metric-icon mint"><i data-icon="right"></i></div><div><small>Lane A · Short</small><b id="a">0</b></div></section>
+    <section class="panel"><div class="metric-icon violet"><i data-icon="turn"></i></div><div><small>Lane B · Tall</small><b id="b">0</b></div></section>
+    <section class="panel" title="Correct routes divided by all entries, including unconfirmed cartons"><div class="metric-icon bluegrey"><i data-icon="target"></i></div><div><small>Sorting accuracy</small><b id="accuracy">—</b></div></section>
+    <section class="panel" title="Confirmed exits per minute of simulated run time"><div class="metric-icon amber"><i data-icon="activity"></i></div><div><small>Throughput</small><b><span id="throughput">—</span> <em>boxes/min</em></b></div></section>
+  </div>
+  <section class="panel log">
+    <div class="row"><h2>Event log</h2><div class="row"><select aria-label="Event filter" id="filter"><option value="all">All events</option><option value="state">Transitions</option><option value="signal">Signals</option><option value="fault">Faults &amp; misses</option></select><button class="light link export"><i data-icon="download"></i>Scan CSV</button></div></div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>PLC state</th><th>Event</th></tr></thead><tbody id="events"></tbody></table></div>
+  </section>
+</div>
+<div id="ladder" class="page" hidden>
+  <section class="stage ld-toolbar">
+    <div class="stage-head row">
+      <div class="row ld-scan">
+        <span class="led" id="ldLamp"></span>
+        <h2 id="ldState">Idle</h2>
+        <span class="vertical"></span>
+        <span id="ldClock">00:00.00</span>
+        <span id="ldScan">Scan 0</span>
+      </div>
+      <div class="row playback">
+        <select aria-label="Ladder playback speed" id="ldRate"></select>
+        <button id="ldPause" disabled><i data-icon="pause"></i><span>Pause</span></button>
+        <button id="ldStep" disabled><i data-icon="step"></i>Step 10 ms</button>
+      </div>
+    </div>
+    <div class="ld-filter row">
+      <div class="ld-tools">
+        <select id="ldGroup" aria-label="Filter by ladder section"></select>
+        <label><i data-icon="find"></i><input type="search" id="ldFind" aria-label="Search ladder" placeholder="Find a tag or rung"></label>
+      </div>
+      <div class="ld-count"><span id="ldTotal"></span><button class="light link" id="ldFit" aria-pressed="false" hidden>Fit width</button><button class="light link" id="ldLegend"><i data-icon="book"></i>Symbols</button></div>
+    </div>
+  </section>
+  <div id="ldNetworks"></div>
+</div>
+<div id="io" class="page" hidden>
+  <section class="panel iohead row"><span id="snapshot"></span><div class="row"><button id="freeze">Pause</button><button id="one">Step 10 ms</button><button class="export"><i data-icon="download"></i>Scan CSV</button></div></section>
+  <section class="panel timingplot"><div class="row"><h2>Signal history</h2><small>Last 8 s · High = 1</small></div>
+    <div class="scroll"><svg viewBox="0 0 1020 230" id="history" role="img" aria-label="PLC timing diagram with eight seconds of input and output history"></svg></div>
+  </section>
+  <div class="io-grid"><section class="panel"><h2>Digital inputs</h2><div id="inputs"></div></section><div>
+  <section class="panel"><h2>Digital outputs</h2><div id="outputs"></div></section>
+  <section class="panel"><h2>Controller memory</h2><dl id="memory"></dl></section></div></div>
+  <section class="panel timingplot row ld-link">
+    <div><h2>Trace a signal</h2><p>Follow the current scan through the ladder contacts, timers and coils.</p></div>
+    <button id="toLadder"><i data-icon="ladder"></i>Open ladder logic</button>
+  </section>
+</div>
+<div id="lab" class="page" hidden>
+  <section class="panel lab">
+    <div class="row"><div><h2>Acceptance tests</h2><p id="suite">Run independent simulations without changing the current line.</p></div>
+      <button class="blue" id="runTests"><i data-icon="play"></i>Run all tests</button></div>
+    <div class="scroll"><table><thead><tr><th>Scenario</th><th>Expected</th><th>Observed</th><th>Result</th><th>Trace</th></tr></thead><tbody id="cases"></tbody></table></div>
+    <p>Passing a fault test means the expected response occurred. A silent High sensor deliberately produces a misroute.</p>
+  </section>
+</div>
+<footer class="row"><span>SortLab · Virtual training cell</span><span>Simulation only. Never use this controller for machine safety.</span></footer>
+</main>
+<dialog id="timing">
+  <form id="timingForm">
+    <div class="row"><h2>Adjust timing</h2><button type="button" class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>Target travel is 1.50 m from the Low rising edge. The stop window accepts 1.45 m to just under 1.55 m.</p>
+    <label>Belt speed<select id="setSpeed"><option value=".4">0.40 m/s</option><option value=".5">0.50 m/s</option><option value=".6">0.60 m/s</option></select></label>
+    <label>Stopping distance<select id="setCoast"><option value="0">0 mm</option><option value=".05">50 mm</option><option value=".1">100 mm</option></select></label>
+    <label>Travel preset (seconds)<input type="number" min="0.5" max="6" step="0.01" required id="setPreset"></label>
+    <div class="hint"><strong id="ideal"></strong><p id="predict"></p><button type="button" id="use">Use calculated preset</button></div>
+    <button class="blue">Save settings</button>
+  </form>
+</dialog>
+<dialog id="ldKey">
+  <div class="row"><h2>Read a ladder rung</h2><button class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>The PLC scans from top to bottom. Follow power from left to right. Green shows a conducting path on the displayed scan. The numbers below contacts are their raw values. The value below a coil shows the bit after that rung executes.</p>
+  <dl>
+    <div><dt><code>─│ │─</code></dt><dd>A normally open contact passes a true bit.</dd></div>
+    <div><dt><code>─│/│─</code></dt><dd>A normally closed contact passes a false bit.</dd></div>
+    <div><dt><code>─( )─</code></dt><dd>A coil takes the result of its rung each scan.</dd></div>
+    <div><dt><code>(S) (R)</code></dt><dd>Set and reset coils store or clear a bit when powered. With no power they leave the bit unchanged.</dd></div>
+    <div><dt><code>R_TRIG</code></dt><dd>A rising edge produces a one-scan pulse.</dd></div>
+    <div><dt><code>TON</code></dt><dd>An on-delay timer turns on when elapsed time reaches its preset.</dd></div>
+    <div><dt><code>CTU</code></dt><dd>A counter adds one on each rising count edge.</dd></div>
+  </dl>
+  <p>Contacts in series must all pass. Parallel branches need at least one conducting path. Pause and step to see events that last only one scan. Swipe a wide rung sideways or select Fit width to see both rails.</p>
+</dialog>
+<dialog id="help">
+  <div class="row"><h2>Quick guide</h2><button class="light close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <ol>
+    <li><strong>Start.</strong> Auto feed alternates heights, beginning with the selected carton. Turn it off to feed individual cartons. A faded carton is staged outside the sensors.</li>
+    <li><strong>Follow the beams.</strong> Cyan means detected. Low starts the timer. The PLC remembers High and chooses the route when Low clears. Short cartons go straight. Tall cartons stop for the pusher.</li>
+    <li><strong>Inspect the program.</strong> Open <b>Ladder logic</b> to see the full program. Search for a tag such as Push. Pause and step one 10 ms scan at a time. Check the I/O monitor for signal history.</li>
+    <li><strong>Pause or stop.</strong> Playback speed changes the display clock only. Stop is a PLC command and interrupts an active cycle.</li>
+    <li><strong>Experiment.</strong> While idle, try 0.60 m/s with a 3 s preset. The tall carton overshoots by 300 mm. Correct the timer to 2.50 s and retry.</li>
+    <li><strong>Recover.</strong> Wait for rest, clear the simulated line and overrides, press Reset, then Start. Reset keeps totals. Use New session for a clean trial.</li>
+    <li><strong>Measure.</strong> Accuracy includes all entries, even those in flight or interrupted. Throughput counts confirmed exits per minute of run time. The CSV holds up to five minutes of scan history.</li>
+  </ol>
+  <p>This is a simulated cell. Its stop button does not isolate energy. The separate Factory I/O bridge runs without this dashboard.</p>
+</dialog>
+<dialog id="session"><h2>New session?</h2><p>Discard current cartons, fault settings, counters and trace history. Timing settings are kept.</p>
+<div class="row"><button class="close">Cancel</button><button class="blue" id="confirm">New session</button></div></dialog>
+</body></html>
